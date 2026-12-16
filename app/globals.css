@@ -1,0 +1,12 @@
+
+*{box-sizing:border-box}body{margin:0;background:#000;color:#e6edf3;font-family:ui-monospace,Menlo,Consolas,monospace}
+main{max-width:760px;margin:0 auto;padding:32px 18px 60px}
+h1{font-size:34px;margin:8px 0}.sub{color:#8b9bb4;line-height:1.5}
+.card{border:1px solid #1c2b4a;border-radius:16px;padding:18px;margin-top:20px;background:#05070d}
+label{display:block;font-size:13px;color:#8b9bb4;margin:14px 0 6px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #1c2b4a;background:#000;color:#fff;font:inherit}
+button{margin-top:18px;width:100%;padding:14px;border:0;border-radius:12px;background:#ff7a18;color:#000;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+video{width:100%;max-height:70vh;border-radius:14px;margin-top:16px;background:#000}
+pre{white-space:pre-wrap;color:#addb67;font-size:13px;line-height:1.6}
+a{color:#00e5ff}.err{color:#ff3860}

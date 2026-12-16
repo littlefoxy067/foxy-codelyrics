@@ -1,0 +1,23 @@
+
+// One-shot API: POST {query, audioUrl, mode:"clip"|"full", start?}
+// clip = single render. full = chunks rendered in PARALLEL inside this
+// request, then stitched. For very long songs prefer prepare/chunk/stitch
+// so each chunk is its own Vercel function invocation.
+import { downloadAudio, prepare, renderChunk, stitch, mp4, jsonErr } from '@/lib/server.js';
+export const runtime='nodejs'; export const maxDuration=300;
+export async function POST(req){
+  try{
+    const {query,audioUrl,mode='clip',start=null}=await req.json();
+    if(!query||!audioUrl) throw new Error('query and audioUrl are required');
+    const audioBuffer=await downloadAudio(audioUrl);
+    const plan=await prepare({query,audioBuffer,mode,start});
+    const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds})));
+    const buf=parts.length===1?parts[0]:await stitch(parts);
+    return mp4(buf,`foxy-codelyrics-${plan.title.replace(/[^\w]+/g,'-')}.mp4`);
+  }catch(e){ return jsonErr(e,500); }
+}
+export async function GET(req){
+  const u=new URL(req.url);
+  return POST(new Request(req.url,{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({query:u.searchParams.get('query'),audioUrl:u.searchParams.get('audioUrl'),mode:u.searchParams.get('mode')||'clip',start:u.searchParams.get('start')})}));
+}

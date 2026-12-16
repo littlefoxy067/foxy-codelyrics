@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "app/api/**/route.js": {
+      "maxDuration": 300,
+      "memory": 3008
+    }
+  }
+}
