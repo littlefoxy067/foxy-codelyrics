@@ -40,7 +40,7 @@ stitching; audio links avoid it.
 2. Add your domain in Vercel → Settings → Domains.
 3. Done — functions sleep until a request arrives.
 
-Function config (`vercel.json`): 300s max duration, 3008MB memory.
+Function config (`vercel.json`): 300s max duration, 2048MB (Hobby limit) memory.
 On Vercel Hobby, max duration caps lower — clips still work; full songs may
 need Pro or the parallel chunk flow.
 
