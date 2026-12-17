@@ -12,7 +12,7 @@ export async function POST(req){
     } else {
       const b=await req.json(); ({query,mode='clip',start=null,audioUrl}=b);
       if(!query) throw new Error('query is required, e.g. "Shape of You by Ed Sheeran"');
-      if(audioUrl) audioBuffer=await downloadAudio(audioUrl);
+      if(audioUrl) audioBuffer=audioUrl.includes('apix.wolvarex.com')?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
       else { const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioBuffer=await fetchAudioBuffer(audioUrl); }
     }
     if(!query) throw new Error('query is required, e.g. "Shape of You by Ed Sheeran"');
