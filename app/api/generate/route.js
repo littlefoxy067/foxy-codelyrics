@@ -11,8 +11,9 @@ export async function POST(req){
     if(!query||!audioUrl) throw new Error('query and audioUrl are required');
     const audioBuffer=await downloadAudio(audioUrl);
     const plan=await prepare({query,audioBuffer,mode,start});
-    const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds})));
-    const buf=parts.length===1?parts[0]:await stitch(parts);
+    const frag=plan.chunks.length>1;
+    const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));
+    const buf=parts.length===1?parts[0]:await stitch(parts,plan.chunks.map(c=>c.start-plan.from));
     return mp4(buf,`foxy-codelyrics-${plan.title.replace(/[^\w]+/g,'-')}.mp4`);
   }catch(e){ return jsonErr(e,500); }
 }

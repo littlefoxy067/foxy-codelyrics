@@ -2,7 +2,8 @@
 'use client';
 import { useState } from 'react';
 import './globals.css';
-const CONCURRENCY=4; // parallel chunk renders
+import { stitchFmp4Blob } from '../lib/stitchFmp4.js';
+const CONCURRENCY=8; // parallel chunk renders
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{
@@ -40,23 +41,21 @@ export default function Home(){
         let r;
         if(file){
           const fd=new FormData();
-          fd.set('plan',JSON.stringify({...plan,...c}));
+          fd.set('plan',JSON.stringify({...plan,...c,fragmented:plan.chunks.length>1}));
           fd.set('audio',file);
           r=await fetch('/api/chunk',{method:'POST',body:fd});
         } else {
           r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
-            body:JSON.stringify({...plan,...c,audioUrl})});
+            body:JSON.stringify({...plan,...c,audioUrl,fragmented:plan.chunks.length>1})});
         }
         if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
         const b=await r.blob(); say(`✅ chunk ${++done}/${plan.chunks.length}`); return b;
       });
       let final=parts[0];
       if(parts.length>1){
-        say('🧵 stitching…');
-        const fd=new FormData(); parts.forEach(p=>fd.append('chunks',p,'chunk.mp4'));
-        const r=await fetch('/api/stitch',{method:'POST',body:fd});
-        if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'stitch failed'); }
-        final=await r.blob();
+        say('🧵 stitching in your browser (no upload)…');
+        const abs=await Promise.all(parts.map(p=>p.arrayBuffer()));
+        final=stitchFmp4Blob(abs,plan.chunks.map(c=>c.start-plan.from));
       }
       setVideo(URL.createObjectURL(final));
       say('🎬 done — download below');
@@ -66,7 +65,7 @@ export default function Home(){
   return <main>
     <div style={{fontSize:44}}>🦊</div>
     <h1>FOXY CodeLyrics</h1>
-    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 30s chunks, then stitch.</p>
+    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 20s chunks, then stitch in your browser.</p>
     <div className="card">
       <label>Song</label>
       <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
@@ -97,8 +96,8 @@ export default function Home(){
 
 Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
-POST /api/chunk    → one 30s mp4 (call all in parallel)
-POST /api/stitch   → final mp4`}</pre>
+POST /api/chunk    → one 20s fMP4 chunk (call all in parallel, fragmented:true)
+stitch locally (lib/stitchFmp4.js) — no upload, no size limit`}</pre>
     </div>
   </main>;
 }

@@ -11,7 +11,7 @@ export async function POST(req){
     } else { b=await req.json(); audioBuffer=await downloadAudio(b.audioUrl); }
     const {title,artist,lines,start,seconds}=b;
     if(!lines?.length||seconds==null) throw new Error('plan with lines/start/seconds required (call /api/prepare first)');
-    const buf=await renderChunk({audioBuffer,title,artist,lines,start:+start,seconds:+seconds});
+    const buf=await renderChunk({audioBuffer,title,artist,lines,start:+start,seconds:+seconds,fragmented:!!b.fragmented});
     return mp4(buf,`chunk-${b.index??0}.mp4`);
   }catch(e){ return jsonErr(e,500); }
 }
