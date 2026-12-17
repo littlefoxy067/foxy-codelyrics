@@ -35,7 +35,7 @@ export default function Home(){
           body:JSON.stringify({query,audioUrl,mode,start:start===''?null:+start})});
         plan=await r.json(); if(!r.ok) throw new Error(plan.error||'prepare failed');
       }
-      say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s)${plan.chorus?.length?` · chorus ×${plan.chorus.length} detected`:``}, rendering in parallel…`);
+      say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s)${plan.clipReason&&plan.clipReason!=='chosen start'?` · 🎯 ${plan.clipReason}`:``}${plan.chorus?.length?` · chorus ×${plan.chorus.length} detected`:``}, rendering in parallel…`);
       let done=0;
       const parts=await pool(plan.chunks,async c=>{
         let r;
@@ -65,7 +65,7 @@ export default function Home(){
   return <main>
     <div style={{fontSize:44}}>🦊</div>
     <h1>FOXY CodeLyrics</h1>
-    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 20s chunks, then stitch in your browser.</p>
+    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 12s chunks, then stitch in your browser.</p>
     <div className="card">
       <label>Song</label>
       <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
@@ -96,7 +96,7 @@ export default function Home(){
 
 Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
-POST /api/chunk    → one 20s fMP4 chunk (call all in parallel, fragmented:true)
+POST /api/chunk    → one 12s fMP4 chunk (call all in parallel, fragmented:true)
 stitch locally (lib/stitchFmp4.js) — no upload, no size limit`}</pre>
     </div>
   </main>;
