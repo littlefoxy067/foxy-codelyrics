@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import './globals.css';
 import { stitchFmp4Blob } from '../lib/stitchFmp4.js';
-const CONCURRENCY=8; // parallel chunk renders
+const CONCURRENCY=12; // parallel chunk renders
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{
@@ -38,18 +38,25 @@ export default function Home(){
       say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s)${plan.clipReason&&plan.clipReason!=='chosen start'?` · 🎯 ${plan.clipReason}`:``}${plan.chorus?.length?` · chorus ×${plan.chorus.length} detected`:``}, rendering in parallel…`);
       let done=0;
       const parts=await pool(plan.chunks,async c=>{
-        let r;
-        if(file){
-          const fd=new FormData();
-          fd.set('plan',JSON.stringify({...plan,...c,fragmented:plan.chunks.length>1}));
-          fd.set('audio',file);
-          r=await fetch('/api/chunk',{method:'POST',body:fd});
-        } else {
-          r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
-            body:JSON.stringify({...plan,...c,audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
+        let last;
+        for(let attempt=0;attempt<3;attempt++){ // one throttled chunk fetch must not kill the song
+          try{
+            let r;
+            if(file){
+              const fd=new FormData();
+              fd.set('plan',JSON.stringify({...plan,...c,fragmented:plan.chunks.length>1}));
+              fd.set('audio',file);
+              r=await fetch('/api/chunk',{method:'POST',body:fd});
+            } else {
+              r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
+                body:JSON.stringify({...plan,...c,audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
+            }
+            if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
+            const b=await r.blob(); if(b.size<10000) throw new Error('chunk too small');
+            say(`✅ chunk ${++done}/${plan.chunks.length}`); return b;
+          }catch(e){ last=e; if(attempt<2) await new Promise(r=>setTimeout(r,800*(attempt+1))); }
         }
-        if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
-        const b=await r.blob(); say(`✅ chunk ${++done}/${plan.chunks.length}`); return b;
+        throw last;
       });
       let final=parts[0];
       if(parts.length>1){
@@ -65,7 +72,7 @@ export default function Home(){
   return <main>
     <div style={{fontSize:44}}>🦊</div>
     <h1>FOXY CodeLyrics</h1>
-    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 12s chunks, then stitch in your browser.</p>
+    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 15s chunks, then stitch in your browser.</p>
     <div className="card">
       <label>Song</label>
       <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
@@ -96,7 +103,7 @@ export default function Home(){
 
 Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
-POST /api/chunk    → one 12s fMP4 chunk (call all in parallel, fragmented:true)
+POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
 stitch locally (lib/stitchFmp4.js) — no upload, no size limit`}</pre>
     </div>
   </main>;

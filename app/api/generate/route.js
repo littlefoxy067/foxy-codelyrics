@@ -8,11 +8,11 @@ import { resolveAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
-    let {query,audioUrl,mode='clip',start=null}=await req.json();
+    let {query,audioUrl,mode='clip',start=null,audioTitle=''}=await req.json();
     if(!query) throw new Error('query is required (audioUrl optional)');
-    if(!audioUrl) audioUrl=(await resolveAudioByQuery(query)).audioUrl;
+    if(!audioUrl){ const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioTitle=r.title||''; }
     const audioBuffer=audioUrl.includes('apix.wolvarex.com')?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
-    const plan=await prepare({query,audioBuffer,mode,start});
+    const plan=await prepare({query,audioBuffer,mode,start,audioTitle});
     const frag=plan.chunks.length>1;
     const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));
     const buf=parts.length===1?parts[0]:await stitch(parts,plan.chunks.map(c=>c.start-plan.from));
