@@ -35,7 +35,7 @@ export default function Home(){
           body:JSON.stringify({query,audioUrl,mode,start:start===''?null:+start})});
         plan=await r.json(); if(!r.ok) throw new Error(plan.error||'prepare failed');
       }
-      say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s), rendering in parallel…`);
+      say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s)${plan.chorus?.length?` · chorus ×${plan.chorus.length} detected`:``}, rendering in parallel…`);
       let done=0;
       const parts=await pool(plan.chunks,async c=>{
         let r;
@@ -46,7 +46,7 @@ export default function Home(){
           r=await fetch('/api/chunk',{method:'POST',body:fd});
         } else {
           r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
-            body:JSON.stringify({...plan,...c,audioUrl,fragmented:plan.chunks.length>1})});
+            body:JSON.stringify({...plan,...c,audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
         }
         if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
         const b=await r.blob(); say(`✅ chunk ${++done}/${plan.chunks.length}`); return b;
@@ -69,8 +69,8 @@ export default function Home(){
     <div className="card">
       <label>Song</label>
       <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
-      <label>Audio link (direct mp3/m4a) — or upload below</label>
-      <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="https://…/song.mp3"/>
+      <label>Audio link (optional — leave empty and we fetch the song for you)</label>
+      <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="optional https://…/song.mp3"/>
       <label>…or upload audio</label>
       <input type="file" accept="audio/*" onChange={e=>setFile(e.target.files?.[0]||null)}/>
       <div className="row">
@@ -90,7 +90,7 @@ export default function Home(){
       <b>API</b>
       <pre>{`POST /api/generate
 { "query": "Shape of You by Ed Sheeran",
-  "audioUrl": "https://…/song.mp3",
+  "audioUrl": "optional — fetched by query if omitted",
   "mode": "clip" | "full" }
 → video/mp4
 

@@ -22,7 +22,7 @@ One-shot API for clips (and short full songs):
 ```bash
 curl -X POST https://YOUR-DOMAIN/api/generate \
   -H 'content-type: application/json' \
-  -d '{"query":"Shape of You by Ed Sheeran","audioUrl":"https://…/song.mp3","mode":"clip"}' \
+  -d '{"query":"Shape of You by Ed Sheeran","mode":"clip"}' \
   -o video.mp4
 ```
 
@@ -30,7 +30,7 @@ curl -X POST https://YOUR-DOMAIN/api/generate \
 For long songs use prepare → chunk (parallel) → stitch so each chunk gets its
 own function invocation and timeout budget.
 
-Audio input: a direct mp3/m4a `audioUrl`, or upload a file in the UI
+Audio input: optional. With no `audioUrl`/upload the song is fetched by query server-side (yt-search + Wolvarex apix; set `WOLF_API_KEY` env on Vercel for real quota, otherwise the provider shared test key 5/day). Chorus sections are auto-detected only when a >=3-line block repeats verbatim, and get `await chorus.sing(` + CHORUS badge styling
 (multipart). Note Vercel's ~4.5MB request-body limit for uploads/chunk
 stitching; audio links avoid it.
 

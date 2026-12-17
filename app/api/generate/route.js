@@ -1,15 +1,17 @@
 
-// One-shot API: POST {query, audioUrl, mode:"clip"|"full", start?}
+// One-shot API: POST {query, audioUrl?, mode:"clip"|"full", start?} — audioUrl optional, fetched by query server-side.
 // clip = single render. full = chunks rendered in PARALLEL inside this
 // request, then stitched. For very long songs prefer prepare/chunk/stitch
 // so each chunk is its own Vercel function invocation.
 import { downloadAudio, prepare, renderChunk, stitch, mp4, jsonErr } from '@/lib/server.js';
+import { resolveAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
-    const {query,audioUrl,mode='clip',start=null}=await req.json();
-    if(!query||!audioUrl) throw new Error('query and audioUrl are required');
-    const audioBuffer=await downloadAudio(audioUrl);
+    let {query,audioUrl,mode='clip',start=null}=await req.json();
+    if(!query) throw new Error('query is required (audioUrl optional)');
+    if(!audioUrl) audioUrl=(await resolveAudioByQuery(query)).audioUrl;
+    const audioBuffer=audioUrl.includes('apix.wolvarex.com')?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
     const plan=await prepare({query,audioBuffer,mode,start});
     const frag=plan.chunks.length>1;
     const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));

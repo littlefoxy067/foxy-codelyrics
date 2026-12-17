@@ -1,5 +1,6 @@
 
 import { downloadAudio, prepare, jsonErr } from '@/lib/server.js';
+import { resolveAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
@@ -10,8 +11,9 @@ export async function POST(req){
       audioBuffer=Buffer.from(await f.arrayBuffer());
     } else {
       const b=await req.json(); ({query,mode='clip',start=null,audioUrl}=b);
-      if(!audioUrl) throw new Error('give audioUrl (direct mp3/m4a link) or upload audio');
-      audioBuffer=await downloadAudio(audioUrl);
+      if(!query) throw new Error('query is required, e.g. "Shape of You by Ed Sheeran"');
+      if(audioUrl) audioBuffer=await downloadAudio(audioUrl);
+      else { const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioBuffer=await fetchAudioBuffer(audioUrl); }
     }
     if(!query) throw new Error('query is required, e.g. "Shape of You by Ed Sheeran"');
     const plan=await prepare({query,audioBuffer,mode,start:start==null||start===''?null:+start});

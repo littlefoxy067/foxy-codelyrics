@@ -1,5 +1,6 @@
 
 import { downloadAudio, renderChunk, mp4, jsonErr } from '@/lib/server.js';
+import { fetchAudioBuffer } from '@/lib/audioByQuery.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
@@ -8,7 +9,7 @@ export async function POST(req){
       const fd=await req.formData(); b=JSON.parse(fd.get('plan'));
       const f=fd.get('audio'); if(!f) throw new Error('audio file required');
       audioBuffer=Buffer.from(await f.arrayBuffer());
-    } else { b=await req.json(); audioBuffer=await downloadAudio(b.audioUrl); }
+    } else { b=await req.json(); audioBuffer=(b.audioUrl||'').includes('apix.wolvarex.com')?await fetchAudioBuffer(b.audioUrl):await downloadAudio(b.audioUrl); }
     const {title,artist,lines,start,seconds}=b;
     if(!lines?.length||seconds==null) throw new Error('plan with lines/start/seconds required (call /api/prepare first)');
     const buf=await renderChunk({audioBuffer,title,artist,lines,start:+start,seconds:+seconds,fragmented:!!b.fragmented,from:b.from,totalSeconds:b.totalSeconds||0});
