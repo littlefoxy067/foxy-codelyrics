@@ -89,8 +89,8 @@ export default function Home(){
               <button type="button" className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>30s clip</button>
               <button type="button" className={mode==='full'?'on':''} onClick={()=>setMode('full')}>Full song</button>
             </div></div>
-          <div><label>Clip start (sec)</label>
-            <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>
+          {mode==='clip'&&<div><label>Clip start (sec)</label>
+            <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>}
         </div>
         <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
         <div className="log">{log.join('\n')}</div>
