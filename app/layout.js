@@ -16,12 +16,14 @@ export const metadata={
     title,
     description,
     locale:'en_US',
+    images:[{url:'https://videeo.litfoxy.space/og.png',width:1200,height:630,type:'image/png',alt:'FOXY CodeLyrics - lyrics typed as JavaScript'}],
   },
   twitter:{
     card:'summary_large_image',
     title,
     description,
     creator:'@little_foxy067',
+    images:['https://videeo.litfoxy.space/og.png'],
   },
   robots:{index:true,follow:true},
 };
