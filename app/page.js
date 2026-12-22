@@ -70,31 +70,48 @@ export default function Home(){
     setBusy(false);
   }
   return <main>
-    <div style={{fontSize:44}}>🦊</div>
-    <h1>FOXY CodeLyrics</h1>
-    <p className="sub">Lyrics typed as big JavaScript, word-by-word in sync. 30s clip or the <b>full song</b> — full songs render in parallel 15s chunks, then stitch in your browser.</p>
-    <div className="card">
-      <label>Song</label>
-      <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
-      <label>Audio link (optional — leave empty and we fetch the song for you)</label>
-      <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="optional https://…/song.mp3"/>
-      <label>…or upload audio</label>
-      <input type="file" accept="audio/*" onChange={e=>setFile(e.target.files?.[0]||null)}/>
-      <div className="row">
-        <div><label>Mode</label>
-          <select value={mode} onChange={e=>setMode(e.target.value)}>
-            <option value="clip">30s clip</option><option value="full">Full song</option>
-          </select></div>
-        <div><label>Clip start second (optional)</label>
-          <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto"/></div>
-      </div>
-      <button disabled={busy} onClick={go}>{busy?'Rendering…':'💻 Generate video'}</button>
-      <pre>{log.join('\n')}</pre>
-      {video&&<><video src={video} controls playsInline/>
-        <a href={video} download="foxy-codelyrics.mp4"><button>⬇ Download MP4</button></a></>}
+    <div className="top"><span className="fox">🦊</span><span><b>FOXY</b> TECH</span></div>
+    <div className="hero">
+      <h1>Lyrics, typed<br/>as <span className="grad">JavaScript.</span></h1>
+      <p className="sub">Word-by-word, in sync with the song. Make a <b>30s clip</b> or the <b>full song</b> — full songs render in parallel, then stitch right in your browser.</p>
     </div>
-    <div className="card">
-      <b>API</b>
+    <div className="grid">
+      <div className="card">
+        <label>Song</label>
+        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
+        <label>Audio link <span style={{textTransform:'none',letterSpacing:0}}>(optional — we fetch it for you)</span></label>
+        <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="optional https://…/song.mp3"/>
+        <label>…or upload audio</label>
+        <input type="file" accept="audio/*" onChange={e=>setFile(e.target.files?.[0]||null)}/>
+        <div className="row">
+          <div><label>Mode</label>
+            <div className="seg">
+              <button type="button" className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>30s clip</button>
+              <button type="button" className={mode==='full'?'on':''} onClick={()=>setMode('full')}>Full song</button>
+            </div></div>
+          <div><label>Clip start (sec)</label>
+            <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>
+        </div>
+        <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
+        <div className="log">{log.join('\n')}</div>
+        {video&&<><video src={video} controls playsInline/>
+          <a href={video} download="foxy-codelyrics.mp4"><button>⬇ Download MP4</button></a></>}
+      </div>
+      <div className="preview">
+        <div className="screen">
+          <div className="bar"><i/><i/><i/></div>
+          <div className="code">
+            <div><span className="kw">const</span> lyrics = <span className="fn">sync</span>(song);</div>
+            <div><span className="dim">// typed word-by-word,</span></div>
+            <div><span className="dim">// exactly when it's sung</span></div>
+            <div>lyrics.<span className="fn">type</span>(<span className="str">"your favourite line"</span>)<span className="caret"/></div>
+          </div>
+        </div>
+        <div className="pills"><span>⚡ Parallel rendering</span><span>🎯 Chorus-aware clips</span><span>🎬 MP4 download</span><span>🦊 FOXY TECH</span></div>
+      </div>
+    </div>
+    <details className="card">
+      <summary>API for developers</summary>
       <pre>{`POST /api/generate
 { "query": "Shape of You by Ed Sheeran",
   "audioUrl": "optional — fetched by query if omitted",
@@ -105,6 +122,7 @@ Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
 POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
 stitch locally (lib/stitchFmp4.js) — no upload, no size limit`}</pre>
-    </div>
+    </details>
+    <footer>🦊 FOXY TECH · videeo</footer>
   </main>;
 }
