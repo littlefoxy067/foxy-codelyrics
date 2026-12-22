@@ -17,6 +17,7 @@ export default function Home(){
   const [file,setFile]=useState(null);
   const [mode,setMode]=useState('clip');
   const [start,setStart]=useState('');
+  const [footer,setFooter]=useState('');
   const [steps,setSteps]=useState([]); const [info,setInfo]=useState(''); const [prog,setProg]=useState(null);
   const [video,setVideo]=useState('');
   const [busy,setBusy]=useState(false);
@@ -46,12 +47,12 @@ export default function Home(){
             let r;
             if(file){
               const fd=new FormData();
-              fd.set('plan',JSON.stringify({...plan,...c,fragmented:plan.chunks.length>1}));
+              fd.set('plan',JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',fragmented:plan.chunks.length>1}));
               fd.set('audio',file);
               r=await fetch('/api/chunk',{method:'POST',body:fd});
             } else {
               r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
-                body:JSON.stringify({...plan,...c,audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
+                body:JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
             }
             if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
             const b=await r.blob(); if(b.size<10000) throw new Error('chunk too small');
@@ -94,6 +95,8 @@ export default function Home(){
           {mode==='clip'&&<div><label>Clip start (sec)</label>
             <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>}
         </div>
+        <label>Video footer <span style={{textTransform:'none',letterSpacing:0}}>(optional — your name/brand)</span></label>
+        <input value={footer} onChange={e=>setFooter(e.target.value)} placeholder="FOXY TECH" maxLength={24}/>
         <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
         {steps.length>0&&<div className="steps">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
         {video&&<><video src={video} controls playsInline/>
