@@ -17,14 +17,14 @@ export default function Home(){
   const [file,setFile]=useState(null);
   const [mode,setMode]=useState('clip');
   const [start,setStart]=useState('');
-  const [log,setLog]=useState([]);
+  const [steps,setSteps]=useState([]); const [info,setInfo]=useState(''); const [prog,setProg]=useState(null);
   const [video,setVideo]=useState('');
   const [busy,setBusy]=useState(false);
-  const say=m=>setLog(l=>[...l,m]);
+  const step=(id,label,state='active')=>setSteps(l=>{const i=l.findIndex(x=>x.id===id);const n={id,label,state};return i<0?[...l,n]:l.map((x,j)=>j===i?n:x);});
   async function go(){
-    setBusy(true); setVideo(''); setLog([]);
+    setBusy(true); setVideo(''); setSteps([]); setInfo(''); setProg(null);
     try{
-      say('🦊 waking up, matching synced lyrics to your audio…');
+      step('lyrics','Matching synced lyrics');
       let plan;
       if(file){
         const fd=new FormData(); fd.set('query',query); fd.set('mode',mode); fd.set('start',start); fd.set('audio',file);
@@ -35,7 +35,9 @@ export default function Home(){
           body:JSON.stringify({query,audioUrl,mode,start:start===''?null:+start})});
         plan=await r.json(); if(!r.ok) throw new Error(plan.error||'prepare failed');
       }
-      say(`🎵 ${plan.title} — ${plan.artist} · ${plan.seconds}s · ${plan.chunks.length} chunk(s)${plan.clipReason&&plan.clipReason!=='chosen start'?` · 🎯 ${plan.clipReason}`:``}${plan.chorus?.length?` · chorus ×${plan.chorus.length} detected`:``}, rendering in parallel…`);
+      step('lyrics','Synced lyrics matched','done');
+      setInfo(`${plan.title} — ${plan.artist} · ${plan.seconds}s${plan.clipReason&&plan.clipReason!=='chosen start'?` · ${plan.clipReason}`:''}${plan.chorus?.length?` · chorus ×${plan.chorus.length}`:''}`);
+      step('render','Rendering'); setProg({done:0,total:plan.chunks.length});
       let done=0;
       const parts=await pool(plan.chunks,async c=>{
         let last;
@@ -53,20 +55,20 @@ export default function Home(){
             }
             if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
             const b=await r.blob(); if(b.size<10000) throw new Error('chunk too small');
-            say(`✅ chunk ${++done}/${plan.chunks.length}`); return b;
+            setProg({done:++done,total:plan.chunks.length}); return b;
           }catch(e){ last=e; if(attempt<2) await new Promise(r=>setTimeout(r,800*(attempt+1))); }
         }
         throw last;
       });
       let final=parts[0];
       if(parts.length>1){
-        say('🧵 stitching in your browser (no upload)…');
+        step('render','Rendering','done'); step('stitch','Stitching in your browser');
         const abs=await Promise.all(parts.map(p=>p.arrayBuffer()));
         final=stitchFmp4Blob(abs,plan.chunks.map(c=>c.start-plan.from));
       }
-      setVideo(URL.createObjectURL(final));
-      say('🎬 done — download below');
-    }catch(e){ say('❌ '+e.message); }
+      step('render','Rendering','done'); step('stitch','Stitching in your browser','done');
+      setVideo(URL.createObjectURL(final)); step('done','Done — download below','done');
+    }catch(e){ step('error',e.message,'error'); }
     setBusy(false);
   }
   return <main>
@@ -93,7 +95,7 @@ export default function Home(){
             <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>}
         </div>
         <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
-        <div className="log">{log.join('\n')}</div>
+        {steps.length>0&&<div className="steps">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
         {video&&<><video src={video} controls playsInline/>
           <a href={video} download="foxy-codelyrics.mp4"><button>⬇ Download MP4</button></a></>}
       </div>
