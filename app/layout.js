@@ -11,19 +11,19 @@ export const metadata={
   alternates:{canonical:'/'},
   openGraph:{
     type:'website',
-    url,
+    url:url+'/',
     siteName:'FOXY CodeLyrics',
     title,
     description,
     locale:'en_US',
-    images:[{url:'https://videeo.litfoxy.space/og.png',width:1200,height:630,type:'image/png',alt:'FOXY CodeLyrics - lyrics typed as JavaScript'}],
+    images:[{url:'https://videeo.litfoxy.space/og.jpg',width:800,height:420,type:'image/jpeg',alt:'FOXY CodeLyrics - lyrics typed as JavaScript'}],
   },
   twitter:{
     card:'summary_large_image',
     title,
     description,
     creator:'@little_foxy067',
-    images:['https://videeo.litfoxy.space/og.png'],
+    images:['https://videeo.litfoxy.space/og.jpg'],
   },
   robots:{index:true,follow:true},
 };
