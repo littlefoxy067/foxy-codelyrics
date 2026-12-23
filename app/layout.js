@@ -26,7 +26,7 @@ export const metadata={
     images:['https://videeo.litfoxy.space/og.jpg'],
   },
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large','max-snippet':-1}},
-  icons:{icon:[{url:'/favicon.svg',type:'image/svg+xml'}]},
+  icons:{icon:[{url:'/favicon.jpg',type:'image/jpeg',sizes:'192x192'}],apple:[{url:'/favicon.jpg',sizes:'192x192'}]},
 };
 export const viewport={themeColor:'#07080c',width:'device-width',initialScale:1};
 export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>;}
