@@ -25,7 +25,8 @@ export const metadata={
     creator:'@little_foxy067',
     images:['https://videeo.litfoxy.space/og.jpg'],
   },
-  robots:{index:true,follow:true},
+  robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large','max-snippet':-1}},
+  icons:{icon:[{url:'/favicon.svg',type:'image/svg+xml'}]},
 };
 export const viewport={themeColor:'#07080c',width:'device-width',initialScale:1};
 export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>;}
