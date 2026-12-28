@@ -1,5 +1,5 @@
 const title='🦊 FOXY CodeLyrics — Lyrics typed as JavaScript';
-const description='Lyrics typed as big JavaScript, word-by-word in sync. Make a clip of the most-replayed part or the full song — parallel rendering, MP4 download. By FOXY TECH.';
+const description='Lyrics typed as big JavaScript, word-by-word in sync. Make a 30s clip or the full song — parallel rendering, MP4 download. By FOXY TECH.';
 const url='https://videeo.litfoxy.space';
 export const metadata={
   metadataBase:new URL(url),
@@ -26,7 +26,7 @@ export const metadata={
     images:['https://videeo.litfoxy.space/og.jpg'],
   },
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large','max-snippet':-1}},
-  icons:{icon:[{url:'/favicon.jpg',type:'image/jpeg',sizes:'192x192'}],apple:[{url:'/favicon.jpg',sizes:'192x192'}]},
+  icons:{icon:[{url:'/favicon.jpg?v=mascot2',type:'image/jpeg',sizes:'192x192'}],apple:[{url:'/favicon.jpg?v=mascot2',sizes:'192x192'}]},
 };
 export const viewport={themeColor:'#07080c',width:'device-width',initialScale:1};
 export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>;}

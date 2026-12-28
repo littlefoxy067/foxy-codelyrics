@@ -197,7 +197,7 @@ export default function Home(){
   return <main>
     <div className="bgfx" aria-hidden="true"><i className="orb o1"/><i className="orb o2"/><i className="gridfx"/></div>
     <nav className="top">
-      <span className="brand"><img src="/favicon.jpg" alt=""/><span><b>FOXY</b> TECH</span></span>
+      <span className="brand"><img src="/favicon.jpg?v=mascot2" alt=""/><span><b>FOXY</b> TECH</span></span>
       <span className="navtag"><i/> videeo · lyrics.js</span>
     </nav>
     <div className="hero">
@@ -308,6 +308,6 @@ POST /api/prepare  → plan + chunks[]
 POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
 POST /api/stitch     → chunks + offsets, returns regular faststart MP4\n(browser stitch is only a fallback for long full songs)`}</pre>
     </details>
-    <footer><img src="/favicon.jpg" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript</footer>
+    <footer><img src="/favicon.jpg?v=mascot2" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript</footer>
   </main>;
 }
