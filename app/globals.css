@@ -212,3 +212,33 @@ h1{font-size:32px}
 .f1{left:4px;top:10%}
 .f2{right:4px;bottom:10%}
 }
+
+/* Hero presentable — foxy 2026-12-29: kill muddy brown wash, navy depth */
+:root{--bg:#05070d}
+.bgfx{background:radial-gradient(900px 480px at 92% -18%,rgba(255,122,24,.11),transparent 62%),radial-gradient(760px 520px at -12% 18%,rgba(34,211,238,.07),transparent 62%),radial-gradient(680px 460px at 50% 118%,rgba(34,211,238,.05),transparent 62%),linear-gradient(180deg,#070a13 0%,#05070d 42%,#04060a 100%)}
+.orb{opacity:.32;filter:blur(90px)}
+.o1{background:rgba(255,122,24,.20)}
+.o2{background:rgba(34,211,238,.13)}
+.gridfx{background-image:linear-gradient(rgba(148,180,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(148,180,255,.035) 1px,transparent 1px);mask-image:radial-gradient(820px 460px at 32% 0%,#000 18%,transparent 72%)}
+.hero{position:relative}
+.eyebrow{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;letter-spacing:.20em;color:#ffd9ae;border-color:rgba(255,179,71,.28);background:linear-gradient(92deg,rgba(255,122,24,.12),rgba(10,14,24,.55) 55%,rgba(34,211,238,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px rgba(0,0,0,.30);backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%)}
+.eyebrow .dot{width:6px;height:6px}
+h1{letter-spacing:-.045em;line-height:.98;font-weight:800;text-wrap:balance;color:#f8f9fc}
+h1 .grad{background:linear-gradient(92deg,#ff7a18 0%,#ffb347 42%,#ffd166 62%,#22d3ee 108%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .semi{color:#22d3ee}
+.hcaret{display:inline-block;width:.09em;height:.78em;margin-left:.10em;border-radius:2px;background:#ffb347;box-shadow:0 0 14px rgba(255,179,71,.75);vertical-align:-.06em;animation:blink 1.1s steps(1) infinite}
+.sub{color:#b4b9cc;max-width:570px;line-height:1.55;letter-spacing:.002em}
+.sub b{color:#fff;font-weight:700}
+.pills{gap:7px}
+.pills span{display:inline-flex;align-items:center;gap:7px;color:#e3e6f0;border-color:rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(10,14,24,.52));box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 24px rgba(0,0,0,.28)}
+.pills .pic{width:14px;height:14px;flex:none}
+.pills .pic.o{color:#ffb347}
+.pills .pic.c{color:#22d3ee}
+@media(max-width:640px){
+h1{letter-spacing:-.04em}
+.sub{max-width:100%}
+.pills{gap:6px}
+.pills span{gap:6px}
+.pills .pic{width:12px;height:12px}
+}
+@media(prefers-reduced-motion:reduce){.hcaret{animation:none}}
