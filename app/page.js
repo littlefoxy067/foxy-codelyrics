@@ -25,6 +25,49 @@ export default function Home(){
   const [sugs,setSugs]=useState([]); const [sugOpen,setSugOpen]=useState(false); const [sugHi,setSugHi]=useState(-1);
   const typedRef=useRef(false); const abortRef=useRef(null);
   const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
+  const sugWrapRef=useRef(null); const searchFocusedRef=useRef(false); const vvBaseRef=useRef(0);
+  // Mobile keyboard visibility (foxy 2026-12-29): on phones the keyboard can
+  // cover the suggestions, so the user never learns options exist. Gentle
+  // reposition only: scroll just enough that ~3 suggestions fit above the
+  // keyboard — NOT all the way to the top. Typical keyboards take ~40-45%
+  // of screen height (Gboard/Samsung; iOS ~260-340pt), but visualViewport
+  // gives the real visible height, so prefer that; fallback estimates the
+  // keyboard at 45% of the viewport. Desktop untouched; never per keystroke.
+  const positionSearch=()=>{
+    const wrap=sugWrapRef.current; if(!wrap) return;
+    if(!window.matchMedia('(max-width:820px)').matches) return;
+    const vv=window.visualViewport;
+    const vvTop=vv?vv.offsetTop:0;
+    const vvH=vv?vv.height:window.innerHeight*0.55; // keyboard ≈45% fallback
+    const visibleBottom=vvTop+vvH;
+    const rect=wrap.getBoundingClientRect();
+    const want=174; // 3 suggestion rows (54px) + padding: enough to notice
+    const overflow=(rect.bottom+6+want+8)-visibleBottom;
+    // Scroll only the overflow, and never push the search above 64px from
+    // the visible top — gentle, not parked at the very top.
+    const maxScroll=Math.max(0,rect.top-(vvTop+64));
+    const delta=Math.max(0,Math.min(overflow,maxScroll));
+    if(delta>8){
+      const reduced=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+      window.scrollBy({top:delta,behavior:reduced?'auto':'smooth'});
+    }
+    // Cap dropdown to visible space under the search bar (above keyboard):
+    // 3 rows when space allows, at least 1, never taller than desktop 282px.
+    const spaceBelow=visibleBottom-(rect.bottom+6)-8+delta;
+    const cap=Math.max(66,Math.min(282,Math.floor(spaceBelow)));
+    wrap.style.setProperty('--sug-max',cap+'px');
+  };
+  useEffect(()=>{
+    const vv=window.visualViewport; if(!vv) return;
+    vvBaseRef.current=Math.max(vvBaseRef.current,vv.height);
+    const onResize=()=>{
+      if(!searchFocusedRef.current){ vvBaseRef.current=Math.max(vvBaseRef.current,vv.height); return; }
+      // Keyboard opened if visible height shrank a lot vs the no-keyboard base.
+      if(vvBaseRef.current-vv.height>80) positionSearch();
+    };
+    vv.addEventListener('resize',onResize);
+    return ()=>vv.removeEventListener('resize',onResize);
+  },[]);
   // Song autocomplete, letter by letter (foxy 2026-12-29): 60ms debounce,
   // min 1 char, client prefix cache, previous list stays visible (instantly
   // narrowed) while the next letter loads. Optional tap; free typing wins.
@@ -171,13 +214,16 @@ export default function Home(){
       <section className="card formcard" aria-label="Create a videeo">
         <div className="field">
           <label htmlFor="song"><span className="num">01</span> Search a song</label>
-          <div className="sugwrap">
+          <div className="sugwrap" ref={sugWrapRef}>
             <span className="sicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
             <input id="song" className="searchbar" type="search" inputMode="search" role="combobox" aria-expanded={sugOpen} aria-controls="suglist" value={query} autoComplete="off" placeholder="Search a song… e.g. Snowman by Sia"
               onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
               onKeyDown={sugKey}
-              onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
-              onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
+              onFocus={()=>{ searchFocusedRef.current=true; if(sugs.length) setSugOpen(true);
+                requestAnimationFrame(positionSearch);
+                setTimeout(positionSearch,350); /* after keyboard animation */ }}
+              onBlur={()=>{ searchFocusedRef.current=false;
+                setTimeout(()=>{ setSugOpen(false); sugWrapRef.current?.style.removeProperty('--sug-max'); },150); }}/>
             {sugOpen&&sugs.length>0&&<ul className="suglist" id="suglist" role="listbox">
               {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
                 className={'sugitem'+(i===sugHi?' hi':'')}

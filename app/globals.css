@@ -271,3 +271,7 @@ input.searchbar::-webkit-search-cancel-button{-webkit-appearance:none;appearance
 .f1{left:0;top:34%}
 .f2{right:0;bottom:12%}
 @media(max-width:640px){.f1{left:2px;top:30%}.f2{right:2px;bottom:10%}}
+
+/* Mobile keyboard: search parks near visible top, dropdown fits above keyboard (foxy 2026-12-29) */
+.sugwrap{scroll-margin-top:64px}
+.suglist{max-height:var(--sug-max,282px)}
