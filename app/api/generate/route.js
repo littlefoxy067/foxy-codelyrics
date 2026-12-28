@@ -4,15 +4,16 @@
 // request, then stitched. For very long songs prefer prepare/chunk/stitch
 // so each chunk is its own Vercel function invocation.
 import { downloadAudio, prepare, renderChunk, stitch, mp4, jsonErr } from '@/lib/server.js';
-import { resolveAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
+import { fetchAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
 import { videeoFilename } from '@/lib/videeoFilename.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
     let {query,audioUrl,mode='clip',start=null,audioTitle='',videoId=null}=await req.json();
     if(!query) throw new Error('query is required (audioUrl optional)');
-    if(!audioUrl){ const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioTitle=r.title||''; videoId=r.videoId||null; }
-    const audioBuffer=audioUrl.includes('apix.wolvarex.com')?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
+    let audioBuffer;
+    if(!audioUrl){ const r=await fetchAudioByQuery(query); audioBuffer=r.buffer; audioUrl=r.audioUrl; audioTitle=r.title||''; videoId=r.videoId||null; }
+    else audioBuffer=/apix\.wolvarex\.com|xcasper\.space/.test(audioUrl)?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
     const plan=await prepare({query,audioBuffer,mode,start,audioTitle,videoId});
     const frag=plan.chunks.length>1;
     const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));
