@@ -63,7 +63,8 @@ export default function Home(){
     },60);
     return ()=>clearTimeout(t);
   },[query]);
-  const pickSug=s=>{ typedRef.current=false; setQuery(s.fill); setSugs([]); setSugOpen(false); setSugHi(-1); };
+  const clearStale=()=>{ if(busy) return; setSteps([]); setInfo(''); setProg(null); setVideo(''); };
+  const pickSug=s=>{ clearStale(); typedRef.current=false; setQuery(s.fill); setSugs([]); setSugOpen(false); setSugHi(-1); };
   const sugKey=e=>{
     if(!sugOpen||!sugs.length) return;
     if(e.key==='ArrowDown'){ e.preventDefault(); setSugHi(h=>Math.min(sugs.length-1,h+1)); }
@@ -160,7 +161,7 @@ export default function Home(){
         <label>Song</label>
         <div className="sugwrap">
           <input value={query} autoComplete="off" placeholder="Shape of You by Ed Sheeran"
-            onChange={e=>{typedRef.current=true; setQuery(e.target.value);}}
+            onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
             onKeyDown={sugKey}
             onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
             onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
