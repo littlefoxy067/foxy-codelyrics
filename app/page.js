@@ -24,22 +24,43 @@ export default function Home(){
   const [busy,setBusy]=useState(false);
   const [sugs,setSugs]=useState([]); const [sugOpen,setSugOpen]=useState(false); const [sugHi,setSugHi]=useState(-1);
   const typedRef=useRef(false); const abortRef=useRef(null);
-  // Song autocomplete (foxy 2026-12-29): debounced, fails silently.
+  const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
+  // Song autocomplete, letter by letter (foxy 2026-12-29): 60ms debounce,
+  // min 1 char, client prefix cache, previous list stays visible (instantly
+  // narrowed) while the next letter loads. Optional tap; free typing wins.
   useEffect(()=>{
     if(!typedRef.current) return;
-    const q=query.trim();
-    if(q.length<2){ setSugs([]); setSugOpen(false); return; }
+    const q=query.trim().replace(/\s+/g,' ');
+    if(q.length<1){ setSugs([]); setSugOpen(false); prevQRef.current=''; return; }
+    const key=q.toLowerCase();
+    const cached=sugCacheRef.current.get(key);
+    if(cached){ setSugs(cached); setSugOpen(cached.length>0); setSugHi(-1); prevQRef.current=key; return; }
+    // Instant narrowing: extending the last query filters what is already
+    // on screen right now, no waiting for the network.
+    if(prevQRef.current&&key.startsWith(prevQRef.current)){
+      setSugs(prev=>{
+        const narrowed=prev.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(key));
+        return narrowed.length?narrowed:prev;
+      });
+    }
+    const seq=++sugSeqRef.current;
     const t=setTimeout(async()=>{
       abortRef.current?.abort();
       const ac=new AbortController(); abortRef.current=ac;
       try{
         const r=await fetch('/api/suggest?q='+encodeURIComponent(q),{signal:ac.signal});
-        if(!r.ok) return;
+        if(!r.ok||seq!==sugSeqRef.current) return; // stale letter, ignore
         const d=await r.json();
-        if(Array.isArray(d.suggestions)&&d.suggestions.length){ setSugs(d.suggestions); setSugOpen(true); setSugHi(-1); }
-        else { setSugs([]); setSugOpen(false); }
+        if(seq!==sugSeqRef.current) return;
+        if(Array.isArray(d.suggestions)){
+          sugCacheRef.current.set(key,d.suggestions);
+          if(sugCacheRef.current.size>100) sugCacheRef.current.clear();
+          prevQRef.current=key;
+          if(d.suggestions.length){ setSugs(d.suggestions); setSugOpen(true); setSugHi(-1); }
+          else { setSugs([]); setSugOpen(false); }
+        }
       }catch{}
-    },300);
+    },60);
     return ()=>clearTimeout(t);
   },[query]);
   const pickSug=s=>{ typedRef.current=false; setQuery(s.fill); setSugs([]); setSugOpen(false); setSugHi(-1); };

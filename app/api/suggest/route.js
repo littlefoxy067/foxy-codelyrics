@@ -1,50 +1,70 @@
-// Song autocomplete: yt-search (already a dependency, no key to expose).
-// Brief in-instance cache + client debounce keep it rate-limit friendly.
+// Song autocomplete, letter-by-letter fast (foxy 2026-12-29: "sugestion
+// slow should be leter by leter"). yt-search took 1-1.9s per prefix, so
+// suggestions now race Deezer + iTunes catalog search (both keyless,
+// music-only, clean title/artist/duration/artwork) and take whichever
+// answers first with results. Responses are edge-cached (s-maxage) so a
+// repeated prefix is served from the CDN, plus a brief in-instance cache.
 // Fails silently with an empty list; typing/generate never depend on it.
 export const runtime='nodejs'; export const maxDuration=30;
 const cache=new Map();
-const BAD=/live|cover|remix|karaoke|sped|slowed|instrumental|reaction|tutorial/i;
-function cleanTitle(t){
-  return String(t||'')
-    .replace(/\s*[\[(](official[^\])]*|lyrics?[^\])]*|audio|video|hd|4k)[\])]/gi,'')
-    .replace(/\s+/g,' ').trim();
+const BAD=/\b(instrumental|karaoke|sped up|slowed|remix|acoustic|cover|tribute)\b/i;
+const norm=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+const fmt=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
+function tidy(list,q){
+  const seen=new Set(); const out=[];
+  const ql=norm(q);
+  for(const s of list){
+    if(!s.title||!s.artist||BAD.test(s.title)) continue;
+    const secs=s.secs||0;
+    if(secs&&(secs<45||secs>1200)) continue;
+    const fill=`${s.title} by ${s.artist}`;
+    const dedupe=fill.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    if(seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    const score=(norm(s.title).startsWith(ql)?0:2)+(norm(s.artist).startsWith(ql)?0:1);
+    out.push({title:s.title,artist:s.artist,fill,duration:fmt(secs),thumb:s.thumb||'',score});
+  }
+  out.sort((a,b)=>a.score-b.score);
+  return out.slice(0,7).map(({score,...s})=>s);
 }
-function cleanArtist(a){
-  return String(a||'').replace(/\s*-\s*topic$/i,'').replace(/vevo$/i,'').trim();
+async function fromDeezer(q,signal){
+  const r=await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=12`,{signal});
+  if(!r.ok) throw new Error('deezer');
+  const d=await r.json();
+  return tidy((d.data||[]).map(t=>({title:t.title,artist:t.artist?.name,secs:t.duration,thumb:t.album?.cover_medium||t.album?.cover})),q);
+}
+async function fromItunes(q,signal){
+  const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=12`,{signal});
+  if(!r.ok) throw new Error('itunes');
+  const d=await r.json();
+  return tidy((d.results||[]).map(t=>({title:t.trackName,artist:t.artistName,secs:(t.trackTimeMillis||0)/1000,thumb:(t.artworkUrl100||'').replace('100x100','200x200')})),q);
 }
 export async function GET(req){
-  const q=(new URL(req.url).searchParams.get('q')||'').trim();
-  if(q.length<2||q.length>80) return Response.json({suggestions:[]});
+  const q=(new URL(req.url).searchParams.get('q')||'').trim().replace(/\s+/g,' ');
+  const headers={'cache-control':'public, s-maxage=86400, stale-while-revalidate=604800'};
+  if(q.length<1||q.length>80) return Response.json({suggestions:[]},{headers});
   const key=q.toLowerCase();
   const hit=cache.get(key);
-  if(hit&&Date.now()-hit.at<5*60*1000) return Response.json({suggestions:hit.list});
+  if(hit&&Date.now()-hit.at<10*60*1000) return Response.json({suggestions:hit.list},{headers});
+  const ac=new AbortController();
+  const timer=setTimeout(()=>ac.abort(),4000);
   try{
-    const { default:yts }=await import('yt-search');
-    const { videos }=await yts(/\b(song|official|by)\b/i.test(q)?q:q+' song');
-    const seen=new Set(); const list=[];
-    for(const v of videos||[]){
-      if(BAD.test(v.title||'')) continue;
-      const secs=v.duration?.seconds||0;
-      if(secs&&(secs<60||secs>1200)) continue; // no shorts, no compilations
-      const artist=cleanArtist(v.author?.name);
-      let title=cleanTitle(v.title);
-      // "Artist - Title" uploads: split so display/fill stay tidy.
-      if(artist&&title.toLowerCase().startsWith(artist.toLowerCase()+' - '))
-        title=title.slice(artist.length+3).trim();
-      if(!title) continue;
-      const fill=title.includes(' - ')?title:(artist?`${title} by ${artist}`:title);
-      const dedupe=fill.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-      if(seen.has(dedupe)) continue;
-      seen.add(dedupe);
-      list.push({title,artist,fill,
-        duration:v.duration?.timestamp||'',
-        thumb:v.thumbnail||v.image||''});
-      if(list.length>=7) break;
-    }
-    if(cache.size>200) cache.clear();
+    // First source back with actual results wins; loser is aborted.
+    const list=await new Promise((resolve,reject)=>{
+      let pending=2, done=false;
+      const fail=()=>{ if(--pending===0&&!done){ done=true; reject(new Error('none')); } };
+      for(const fn of [fromDeezer,fromItunes]){
+        fn(q,ac.signal).then(l=>{
+          if(done) return;
+          if(l.length){ done=true; resolve(l); } else fail();
+        }).catch(fail);
+      }
+    });
+    ac.abort();
+    if(cache.size>500) cache.clear();
     cache.set(key,{at:Date.now(),list});
-    return Response.json({suggestions:list});
+    return Response.json({suggestions:list},{headers});
   }catch{
-    return Response.json({suggestions:[]});
-  }
+    return Response.json({suggestions:[]},{headers:{'cache-control':'public, s-maxage=60'}});
+  }finally{ clearTimeout(timer); }
 }
