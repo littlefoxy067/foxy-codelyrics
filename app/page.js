@@ -21,7 +21,7 @@ export default function Home(){
   const [footer,setFooter]=useState('');
   const [steps,setSteps]=useState([]); const [info,setInfo]=useState(''); const [prog,setProg]=useState(null);
   const [video,setVideo]=useState(''); const [fileName,setFileName]=useState('Videeo.mp4');
-  const [busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(false); const [drag,setDrag]=useState(false);
   const [sugs,setSugs]=useState([]); const [sugOpen,setSugOpen]=useState(false); const [sugHi,setSugHi]=useState(-1);
   const typedRef=useRef(false); const abortRef=useRef(null);
   const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
@@ -151,65 +151,100 @@ export default function Home(){
     setBusy(false);
   }
   return <main>
-    <div className="top"><span className="fox">🦊</span><span><b>FOXY</b> TECH</span></div>
+    <div className="bgfx" aria-hidden="true"><i className="orb o1"/><i className="orb o2"/><i className="gridfx"/></div>
+    <nav className="top">
+      <span className="brand"><img src="/favicon.jpg" alt=""/><span><b>FOXY</b> TECH</span></span>
+      <span className="navtag"><i/> videeo · lyrics.js</span>
+    </nav>
     <div className="hero">
+      <div className="eyebrow"><span className="dot"/> WORD-BY-WORD · IN SYNC</div>
       <h1>Lyrics, typed<br/>as <span className="grad">JavaScript.</span></h1>
-      <p className="sub">Word-by-word, in sync with the song. Make a <b>clip of the part everyone replays</b> or the <b>full song</b> — full songs render in parallel, then finalize as a story-ready MP4.</p>
+      <p className="sub">Your favourite line, typed exactly when it&rsquo;s sung. Make a <b>clip of the part everyone replays</b> or the <b>full song</b> — rendered in parallel, story-ready MP4.</p>
+      <div className="pills"><span>⚡ Parallel rendering</span><span>🔥 Most-replayed clips</span><span>🎬 Story-ready MP4</span></div>
     </div>
     <div className="grid">
-      <div className="card">
-        <label>Song</label>
-        <div className="sugwrap">
-          <input value={query} autoComplete="off" placeholder="Shape of You by Ed Sheeran"
-            onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
-            onKeyDown={sugKey}
-            onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
-            onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
-          {sugOpen&&sugs.length>0&&<ul className="suglist" role="listbox">
-            {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
-              className={'sugitem'+(i===sugHi?' hi':'')}
-              onMouseDown={e=>{e.preventDefault(); pickSug(s);}}
-              onMouseEnter={()=>setSugHi(i)}>
-              {s.thumb&&<img src={s.thumb} alt="" loading="lazy"/>}
-              <span className="sugtxt"><b>{s.title}</b><small>{s.artist}{s.duration?' · '+s.duration:''}</small></span>
-            </li>)}
-          </ul>}
+      <section className="card formcard" aria-label="Create a videeo">
+        <div className="field">
+          <label htmlFor="song"><span className="num">01</span> Song</label>
+          <div className="sugwrap">
+            <span className="sicon" aria-hidden="true">♪</span>
+            <input id="song" value={query} autoComplete="off" placeholder="Shape of You by Ed Sheeran"
+              onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
+              onKeyDown={sugKey}
+              onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
+              onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
+            {sugOpen&&sugs.length>0&&<ul className="suglist" role="listbox">
+              {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
+                className={'sugitem'+(i===sugHi?' hi':'')}
+                onMouseDown={e=>{e.preventDefault(); pickSug(s);}}
+                onMouseEnter={()=>setSugHi(i)}>
+                {s.thumb&&<img src={s.thumb} alt="" loading="lazy"/>}
+                <span className="sugtxt"><b>{s.title}</b><small>{s.artist}{s.duration?' · '+s.duration:''}</small></span>
+              </li>)}
+            </ul>}
+          </div>
+          <p className="hint">Start typing — suggestions appear letter by letter. Tap one or just type.</p>
         </div>
-        <label>Audio link <span style={{textTransform:'none',letterSpacing:0}}>(optional — we fetch it for you)</span></label>
-        <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="optional https://…/song.mp3"/>
-        <label>…or upload audio</label>
-        <input type="file" accept="audio/*" onChange={e=>setFile(e.target.files?.[0]||null)}/>
-        <div className="row">
-          <div><label>Mode</label>
-            <div className="seg">
-              <button type="button" className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>Clip</button>
-              <button type="button" className={mode==='full'?'on':''} onClick={()=>setMode('full')}>Full song</button>
-            </div></div>
-          {mode==='clip'&&<div><label>Clip start (sec)</label>
-            <input value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>}
+        <div className="field">
+          <label htmlFor="audiolink"><span className="num">02</span> Audio <em>optional — we fetch it for you</em></label>
+          <input id="audiolink" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="Paste an audio link…  https://…/song.mp3"/>
+          <div className="or"><span>or upload your own</span></div>
+          <label className={'drop'+(drag?' over':'')+(file?' has':'')}
+            onDragOver={e=>{e.preventDefault(); setDrag(true);}}
+            onDragLeave={()=>setDrag(false)}
+            onDrop={e=>{e.preventDefault(); setDrag(false); const f=e.dataTransfer.files?.[0]; if(f) setFile(f);}}>
+            <input type="file" accept="audio/*" onChange={e=>setFile(e.target.files?.[0]||null)}/>
+            <span className="dropicon" aria-hidden="true">{file?'🎧':'⬆'}</span>
+            <span className="droptxt"><b>{file?file.name:'Drop audio here, or tap to choose'}</b><small>{file?'Tap to replace · we use this exact audio':'MP3, M4A, WAV — stays your version, your timing'}</small></span>
+            {file&&<button type="button" className="dropx" aria-label="Remove uploaded audio"
+              onClick={e=>{e.preventDefault(); setFile(null);}}>✕</button>}
+          </label>
         </div>
-        <label>Video footer <span style={{textTransform:'none',letterSpacing:0}}>(optional — your name/brand)</span></label>
-        <input value={footer} onChange={e=>setFooter(e.target.value)} placeholder="FOXY TECH" maxLength={24}/>
-        <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
-        {steps.length>0&&<div className="steps">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
-        {video&&<><video src={video} controls playsInline controlsList="nodownload"/>
-          <a href={video} download={fileName}><button>⬇ Download MP4</button></a></>}
-      </div>
-      <div className="preview">
-        <div className="screen">
-          <div className="bar"><i/><i/><i/></div>
-          <div className="code">
-            <div><span className="kw">const</span> lyrics = <span className="fn">sync</span>(song);</div>
-            <div><span className="dim">// typed word-by-word,</span></div>
-            <div><span className="dim">// exactly when it's sung</span></div>
-            <div>lyrics.<span className="fn">type</span>(<span className="str">"your favourite line"</span>)<span className="caret"/></div>
+        <div className="field">
+          <label><span className="num">03</span> Mode</label>
+          <div className="row">
+            <div className={'seg'+(mode==='full'?' full':'')} role="group" aria-label="Mode">
+              <button type="button" aria-pressed={mode==='clip'} className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>🔥 Clip<small>most-replayed part</small></button>
+              <button type="button" aria-pressed={mode==='full'} className={mode==='full'?'on':''} onClick={()=>setMode('full')}>🎵 Full song<small>start to finish</small></button>
+            </div>
+            {mode==='clip'&&<div className="startbox"><label htmlFor="clipstart">Clip start (sec)</label>
+              <input id="clipstart" value={start} onChange={e=>setStart(e.target.value)} placeholder="auto" inputMode="numeric"/></div>}
           </div>
         </div>
-        <div className="pills"><span>⚡ Parallel rendering</span><span>🔥 Most-replayed clips</span><span>🎬 MP4 download</span><span>🦊 FOXY TECH</span></div>
-      </div>
+        <div className="field">
+          <label htmlFor="footer"><span className="num">04</span> Video footer <em>optional — your name/brand</em></label>
+          <input id="footer" value={footer} onChange={e=>setFooter(e.target.value)} placeholder="FOXY TECH" maxLength={24}/>
+        </div>
+        <button className="go" disabled={busy} onClick={go}><span>{busy?'Rendering your videeo…':'Generate video'}</span><span className="goarrow" aria-hidden="true">{busy?'◌':'→'}</span></button>
+        {steps.length>0&&<div className="steps" aria-live="polite">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
+        {video&&<div className="result"><video src={video} controls playsInline controlsList="nodownload"/>
+          <a href={video} download={fileName}><button className="dl">⬇ Download MP4</button></a></div>}
+      </section>
+      <aside className="preview" aria-hidden="true">
+        <div className="phone">
+          <div className="notch"/>
+          <div className="screen">
+            <div className="bar"><i/><i/><i/><span className="tab on">lyrics.ts</span><span className="tab">beat.json</span></div>
+            <div className="crumb">videeo › <b>lyrics.ts</b> <span className="choruspill">CHORUS</span></div>
+            <div className="code">
+              <div><span className="ln">1</span><span className="kw">const</span> lyrics = <span className="fn">sync</span>(song);</div>
+              <div><span className="ln">2</span><span className="dim">// typed word-by-word,</span></div>
+              <div><span className="ln">3</span><span className="dim">// exactly when it&rsquo;s sung</span></div>
+              <div className="active"><span className="ln">4</span>i.<span className="fn">love</span>(you, <span className="str">"forever"</span>);<span className="caret"/></div>
+              <div><span className="ln">5</span><span className="kw">return</span> my.snowman + me;</div>
+              <div><span className="ln">6</span><span className="ghost">please.dontCry(no.tears(now))</span></div>
+            </div>
+            <div className="eq"><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/><i/></div>
+            <div className="pbar"><i/></div>
+            <div className="pfoot">FOXY TECH</div>
+          </div>
+        </div>
+        <div className="float f1">♪ word-by-word sync</div>
+        <div className="float f2">🔥 most-replayed clip</div>
+      </aside>
     </div>
-    <details className="card">
-      <summary>API for developers</summary>
+    <details className="card api">
+      <summary><span>{'</>'} API for developers</span><span className="chev">⌄</span></summary>
       <pre>{`POST /api/generate
 { "query": "Shape of You by Ed Sheeran",
   "audioUrl": "optional — fetched by query if omitted",
@@ -221,6 +256,6 @@ POST /api/prepare  → plan + chunks[]
 POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
 POST /api/stitch     → chunks + offsets, returns regular faststart MP4\n(browser stitch is only a fallback for long full songs)`}</pre>
     </details>
-    <footer>🦊 FOXY TECH · videeo</footer>
+    <footer><img src="/favicon.jpg" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript</footer>
   </main>;
 }
