@@ -13,7 +13,7 @@ async function pool(items,fn){
   return out;
 }
 export default function Home(){
-  const [query,setQuery]=useState('Shape of You by Ed Sheeran');
+  const [query,setQuery]=useState('');
   const [audioUrl,setAudioUrl]=useState('');
   const [file,setFile]=useState(null);
   const [mode,setMode]=useState('clip');
@@ -74,6 +74,7 @@ export default function Home(){
   };
   const step=(id,label,state='active')=>setSteps(l=>{const i=l.findIndex(x=>x.id===id);const n={id,label,state};return i<0?[...l,n]:l.map((x,j)=>j===i?n:x);});
   async function go(){
+    if(!query.trim()){ setSteps([{id:'lyrics',label:'Search a song first — type a title above',state:'error'}]); setInfo(''); setProg(null); document.getElementById('song')?.focus(); return; }
     setBusy(true); setVideo(''); setFileName('Videeo.mp4'); setSteps([]); setInfo(''); setProg(null);
     try{
       step('lyrics','Matching synced lyrics');
@@ -169,15 +170,15 @@ export default function Home(){
     <div className="grid">
       <section className="card formcard" aria-label="Create a videeo">
         <div className="field">
-          <label htmlFor="song"><span className="num">01</span> Song</label>
+          <label htmlFor="song"><span className="num">01</span> Search a song</label>
           <div className="sugwrap">
-            <span className="sicon" aria-hidden="true">♪</span>
-            <input id="song" value={query} autoComplete="off" placeholder="Shape of You by Ed Sheeran"
+            <span className="sicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></span>
+            <input id="song" className="searchbar" type="search" inputMode="search" role="combobox" aria-expanded={sugOpen} aria-controls="suglist" value={query} autoComplete="off" placeholder="Search a song… e.g. Snowman by Sia"
               onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
               onKeyDown={sugKey}
               onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
               onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
-            {sugOpen&&sugs.length>0&&<ul className="suglist" role="listbox">
+            {sugOpen&&sugs.length>0&&<ul className="suglist" id="suglist" role="listbox">
               {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
                 className={'sugitem'+(i===sugHi?' hi':'')}
                 onMouseDown={e=>{e.preventDefault(); pickSug(s);}}
@@ -187,11 +188,11 @@ export default function Home(){
               </li>)}
             </ul>}
           </div>
-          <p className="hint">Start typing — suggestions appear letter by letter. Tap one or just type.</p>
+          <p className="hint searchhint"><span className="livedot" aria-hidden="true"/>Live suggestions as you type — tap one, or keep typing your own.</p>
         </div>
         <div className="field">
           <label htmlFor="audiolink"><span className="num">02</span> Audio <em>optional — we fetch it for you</em></label>
-          <input id="audiolink" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="Paste an audio link…  https://…/song.mp3"/>
+          <input id="audiolink" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="Paste audio link (optional)"/>
           <div className="or"><span>or upload your own</span></div>
           <label className={'drop'+(drag?' over':'')+(file?' has':'')}
             onDragOver={e=>{e.preventDefault(); setDrag(true);}}
