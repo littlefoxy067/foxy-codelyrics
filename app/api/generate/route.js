@@ -5,6 +5,7 @@
 // so each chunk is its own Vercel function invocation.
 import { downloadAudio, prepare, renderChunk, stitch, mp4, jsonErr } from '@/lib/server.js';
 import { resolveAudioByQuery, fetchAudioBuffer } from '@/lib/audioByQuery.js';
+import { videeoFilename } from '@/lib/videeoFilename.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
@@ -16,7 +17,7 @@ export async function POST(req){
     const frag=plan.chunks.length>1;
     const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));
     const buf=parts.length===1?parts[0]:await stitch(parts,plan.chunks.map(c=>c.start-plan.from));
-    return mp4(buf,`foxy-codelyrics-${plan.title.replace(/[^\w]+/g,'-')}.mp4`);
+    return mp4(buf,videeoFilename(plan.title,plan.artist,mode));
   }catch(e){ return jsonErr(e,500); }
 }
 export async function GET(req){

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import './globals.css';
 import { stitchFmp4Blob } from '../lib/stitchFmp4.js';
+import { videeoFilename } from '../lib/videeoFilename.js';
 const CONCURRENCY=12; // parallel chunk renders
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
@@ -19,11 +20,11 @@ export default function Home(){
   const [start,setStart]=useState('');
   const [footer,setFooter]=useState('');
   const [steps,setSteps]=useState([]); const [info,setInfo]=useState(''); const [prog,setProg]=useState(null);
-  const [video,setVideo]=useState('');
+  const [video,setVideo]=useState(''); const [fileName,setFileName]=useState('Videeo.mp4');
   const [busy,setBusy]=useState(false);
   const step=(id,label,state='active')=>setSteps(l=>{const i=l.findIndex(x=>x.id===id);const n={id,label,state};return i<0?[...l,n]:l.map((x,j)=>j===i?n:x);});
   async function go(){
-    setBusy(true); setVideo(''); setSteps([]); setInfo(''); setProg(null);
+    setBusy(true); setVideo(''); setFileName('Videeo.mp4'); setSteps([]); setInfo(''); setProg(null);
     try{
       step('lyrics','Matching synced lyrics');
       let plan;
@@ -37,6 +38,7 @@ export default function Home(){
         plan=await r.json(); if(!r.ok) throw new Error(plan.error||'prepare failed');
       }
       step('lyrics','Synced lyrics matched','done');
+      setFileName(videeoFilename(plan.title,plan.artist,mode));
       setInfo(`${plan.title} — ${plan.artist} · ${plan.seconds}s${plan.clipReason&&plan.clipReason!=='chosen start'?` · ${plan.clipReason}`:''}${plan.chorus?.length?` · chorus ×${plan.chorus.length}`:''}`);
       step('render','Rendering'); setProg({done:0,total:plan.chunks.length});
       let done=0;
@@ -100,7 +102,7 @@ export default function Home(){
         <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
         {steps.length>0&&<div className="steps">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
         {video&&<><video src={video} controls playsInline/>
-          <a href={video} download="foxy-codelyrics.mp4"><button>⬇ Download MP4</button></a></>}
+          <a href={video} download={fileName}><button>⬇ Download MP4</button></a></>}
       </div>
       <div className="preview">
         <div className="screen">
