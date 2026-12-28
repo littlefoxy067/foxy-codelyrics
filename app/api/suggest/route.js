@@ -9,7 +9,7 @@ export const runtime='nodejs'; export const maxDuration=30;
 const cache=new Map();
 const BAD=/\b(instrumental|karaoke|sped up|slowed|remix|acoustic|cover|tribute)\b/i;
 const norm=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
-const fmt=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
+const fmt=s=>{const t=Math.round(s||0);return t?`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`:''};
 function tidy(list,q){
   const seen=new Set(); const out=[];
   const ql=norm(q);

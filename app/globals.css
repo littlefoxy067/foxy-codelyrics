@@ -60,7 +60,11 @@ footer{margin-top:28px;color:var(--mut);font-size:13px;text-align:center}
 
 /* Song autocomplete dropdown — glass (foxy 2026-12-29) */
 .sugwrap{position:relative}
-.suglist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#10121b;border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);max-height:320px;overflow:auto}
+.suglist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#10121b;border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);max-height:320px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,179,71,.35) transparent}
+.suglist::-webkit-scrollbar{width:6px}
+.suglist::-webkit-scrollbar-track{background:transparent}
+.suglist::-webkit-scrollbar-thumb{background:rgba(255,179,71,.30);border-radius:99px;border:1px solid rgba(255,255,255,.08)}
+.suglist::-webkit-scrollbar-thumb:hover{background:rgba(255,179,71,.50)}
 @supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 .suglist{background:linear-gradient(160deg,rgba(255,122,24,.10),rgba(16,18,27,.55) 42%,rgba(0,229,255,.07));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 }
