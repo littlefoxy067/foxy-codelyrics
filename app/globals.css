@@ -146,3 +146,69 @@ footer img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 .sugtxt{display:flex;flex-direction:column;min-width:0;text-shadow:0 1px 8px rgba(0,0,0,.45)}
 .sugtxt b{font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sugtxt small{color:#c9c9d4;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Compact layout — foxy 2026-12-29: less scrolling, form first on mobile */
+main{max-width:1120px;padding:14px 20px 28px}
+.top{padding:7px 12px}
+.brand img{width:28px;height:28px}
+.hero{margin:20px 0 0}
+.eyebrow{padding:6px 11px}
+h1{font-size:clamp(34px,5vw,56px);margin-top:12px}
+.sub{font-size:15px;line-height:1.45;margin-top:10px;max-width:600px}
+.pills{margin-top:12px}
+.pills span{padding:6px 11px}
+.grid{grid-template-columns:1.15fr .85fr;gap:18px;margin-top:20px}
+.formcard{padding:18px}
+.field{margin-top:14px}
+label{margin-bottom:6px}
+.hint{font-size:12px;margin-top:6px}
+input{padding:11px 14px}
+.sugwrap input{padding-left:42px}
+.or{margin:8px 0}
+.drop{padding:10px 12px;gap:10px;min-height:52px}
+.dropicon{width:36px;height:36px;border-radius:11px}
+.droptxt b{font-size:14px}
+.droptxt small{font-size:12px}
+.seg button{padding:8px 6px;min-height:48px}
+button.go{margin-top:16px;padding:14px 20px;font-size:17px}
+.steps{margin-top:14px;padding:12px 14px}
+.result{margin-top:14px}
+button.dl{padding:13px}
+.preview{padding:4px 0 14px;max-width:100%}
+.phone{width:min(272px,80vw);border-radius:38px}
+.screen{border-radius:30px}
+.bar{padding:36px 12px 8px}
+.code{padding:12px 14px 6px;font-size:12.5px;line-height:1.85}
+.eq{height:30px}
+.pbar{margin-top:10px}
+.pfoot{padding:9px 0 14px}
+details.api{margin-top:16px}
+details.api summary{padding:13px 18px}
+details.api pre{padding:0 18px 18px}
+footer{margin-top:18px}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.suglist{background:linear-gradient(160deg,rgba(255,122,24,.10),rgba(16,18,27,.84) 42%,rgba(0,229,255,.07))}
+}
+@media(min-width:641px){
+.formcard .field:nth-child(2){display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.formcard .field:nth-child(2)>label{grid-column:1/-1;margin-bottom:0}
+.formcard .field:nth-child(2) .or{flex-direction:column;margin:0}
+.formcard .field:nth-child(2) .or::before,.formcard .field:nth-child(2) .or::after{width:1px;background:linear-gradient(180deg,transparent,var(--line),transparent)}
+}
+@media(max-width:920px){
+.grid{grid-template-columns:1fr}
+.preview{order:2;position:relative;top:0}
+}
+@media(max-width:640px){
+main{padding:10px 14px 24px}
+.hero{margin-top:14px}
+h1{font-size:32px}
+.sub{font-size:14px}
+.pills span{font-size:11px;padding:5px 9px}
+.grid{margin-top:16px;gap:14px}
+.formcard{padding:16px 14px}
+.phone{width:min(232px,74vw)}
+.float{max-width:calc(100vw - 40px);white-space:nowrap}
+.f1{left:4px;top:10%}
+.f2{right:4px;bottom:10%}
+}
