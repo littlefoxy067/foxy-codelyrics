@@ -38,7 +38,7 @@ export default function Home(){
         plan=await r.json(); if(!r.ok) throw new Error(plan.error||'prepare failed');
       }
       step('lyrics','Synced lyrics matched','done');
-      setFileName(videeoFilename(plan.title,plan.artist,mode));
+      const name=videeoFilename(plan.title,plan.artist,mode); setFileName(name);
       setInfo(`${plan.title} — ${plan.artist} · ${plan.seconds}s${plan.clipReason&&plan.clipReason!=='chosen start'?` · ${plan.clipReason}`:''}${plan.chorus?.length?` · chorus ×${plan.chorus.length}`:''}`);
       step('render','Rendering'); setProg({done:0,total:plan.chunks.length});
       let done=0;
@@ -70,7 +70,9 @@ export default function Home(){
         final=stitchFmp4Blob(abs,plan.chunks.map(c=>c.start-plan.from));
       }
       step('render','Rendering','done'); step('stitch','Stitching in your browser','done');
-      setVideo(URL.createObjectURL(final)); step('done','Done — download below','done');
+      // Named File so save-as keeps the song name where the browser honours it;
+      // Chrome's native ⋮ download ignores blob names (UUID), so it's hidden below.
+      setVideo(URL.createObjectURL(new File([final],name,{type:'video/mp4'}))); step('done','Done — download below','done');
     }catch(e){ step('error',e.message,'error'); }
     setBusy(false);
   }
@@ -101,7 +103,7 @@ export default function Home(){
         <input value={footer} onChange={e=>setFooter(e.target.value)} placeholder="FOXY TECH" maxLength={24}/>
         <button disabled={busy} onClick={go}>{busy?'Rendering…':'Generate video'}</button>
         {steps.length>0&&<div className="steps">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
-        {video&&<><video src={video} controls playsInline/>
+        {video&&<><video src={video} controls playsInline controlsList="nodownload"/>
           <a href={video} download={fileName}><button>⬇ Download MP4</button></a></>}
       </div>
       <div className="preview">
