@@ -224,6 +224,8 @@ export default function Home(){
                 setTimeout(positionSearch,350); /* after keyboard animation */ }}
               onBlur={()=>{ searchFocusedRef.current=false;
                 setTimeout(()=>{ setSugOpen(false); sugWrapRef.current?.style.removeProperty('--sug-max'); },150); }}/>
+            {query&&<button type="button" className="sugx" aria-label="Clear search"
+              onMouseDown={e=>{e.preventDefault(); typedRef.current=false; setQuery(''); setSugs([]); setSugOpen(false); document.getElementById('song')?.focus();}}>✕</button>}
             {sugOpen&&sugs.length>0&&<ul className="suglist" id="suglist" role="listbox">
               {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
                 className={'sugitem'+(i===sugHi?' hi':'')}
