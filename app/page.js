@@ -40,36 +40,60 @@ export default function Home(){
       step('lyrics','Synced lyrics matched','done');
       const name=videeoFilename(plan.title,plan.artist,mode); setFileName(name);
       setInfo(`${plan.title} — ${plan.artist} · ${plan.seconds}s${plan.clipReason&&plan.clipReason!=='chosen start'?` · ${plan.clipReason}`:''}${plan.chorus?.length?` · chorus ×${plan.chorus.length}`:''}`);
-      step('render','Rendering'); setProg({done:0,total:plan.chunks.length});
+      // Story-compatible download (foxy 2026-12-29): browser-stitched fMP4
+      // (moof boxes) plays in Chrome but Instagram story refuses it. Short
+      // renders finalize server-side to regular faststart MP4 below; clips
+      // too big for that upload render as ONE non-fragmented chunk instead.
+      const single=plan.seconds>38&&plan.seconds<=75;
+      const renderChunks=single?[{index:0,start:plan.from,seconds:plan.seconds}]:plan.chunks;
+      step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
-      const parts=await pool(plan.chunks,async c=>{
+      const renderPart=async(c,fragmented=renderChunks.length>1)=>{
         let last;
         for(let attempt=0;attempt<3;attempt++){ // one throttled chunk fetch must not kill the song
           try{
             let r;
             if(file){
               const fd=new FormData();
-              fd.set('plan',JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',fragmented:plan.chunks.length>1}));
+              fd.set('plan',JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',fragmented}));
               fd.set('audio',file);
               r=await fetch('/api/chunk',{method:'POST',body:fd});
             } else {
               r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
-                body:JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',audioUrl:plan.audioUrl||audioUrl,fragmented:plan.chunks.length>1})});
+                body:JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',audioUrl:plan.audioUrl||audioUrl,fragmented})});
             }
             if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
             const b=await r.blob(); if(b.size<10000) throw new Error('chunk too small');
-            setProg({done:++done,total:plan.chunks.length}); return b;
+            setProg({done:++done,total:renderChunks.length}); return b;
           }catch(e){ last=e; if(attempt<2) await new Promise(r=>setTimeout(r,800*(attempt+1))); }
         }
         throw last;
-      });
+      };
+      const parts=await pool(renderChunks,c=>renderPart(c));
       let final=parts[0];
       if(parts.length>1){
-        step('render','Rendering','done'); step('stitch','Stitching in your browser');
-        const abs=await Promise.all(parts.map(p=>p.arrayBuffer()));
-        final=stitchFmp4Blob(abs,plan.chunks.map(c=>c.start-plan.from));
+        step('render','Rendering','done'); step('stitch','Finalizing MP4');
+        const total=parts.reduce((a,p)=>a+p.size,0);
+        if(total<=4200000){ // Vercel request-body limit; server remuxes to faststart
+          const fd=new FormData();
+          parts.forEach((p,i)=>fd.append('chunks',p,`chunk${i}.mp4`));
+          fd.set('offsets',JSON.stringify(renderChunks.map(c=>c.start-plan.from)));
+          fd.set('title',plan.title); fd.set('artist',plan.artist); fd.set('mode',mode);
+          const r=await fetch('/api/stitch',{method:'POST',body:fd});
+          if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'finalize failed'); }
+          final=await r.blob();
+        } else if(plan.seconds<=75){
+          // Unexpectedly large clip: one non-fragmented render beats a
+          // fragmented download Instagram story will refuse.
+          final=await renderPart({index:0,start:plan.from,seconds:plan.seconds},false);
+        } else {
+          // Long full songs exceed the finalize upload limit; browser stitch
+          // keeps the download working (fragmented, not story-compatible).
+          const abs=await Promise.all(parts.map(p=>p.arrayBuffer()));
+          final=stitchFmp4Blob(abs,renderChunks.map(c=>c.start-plan.from));
+        }
       }
-      step('render','Rendering','done'); step('stitch','Stitching in your browser','done');
+      step('render','Rendering','done'); step('stitch','Finalizing MP4','done');
       // Named File so save-as keeps the song name where the browser honours it;
       // Chrome's native ⋮ download ignores blob names (UUID), so it's hidden below.
       setVideo(URL.createObjectURL(new File([final],name,{type:'video/mp4'}))); step('done','Done — download below','done');
@@ -80,7 +104,7 @@ export default function Home(){
     <div className="top"><span className="fox">🦊</span><span><b>FOXY</b> TECH</span></div>
     <div className="hero">
       <h1>Lyrics, typed<br/>as <span className="grad">JavaScript.</span></h1>
-      <p className="sub">Word-by-word, in sync with the song. Make a <b>clip of the part everyone replays</b> or the <b>full song</b> — full songs render in parallel, then stitch right in your browser.</p>
+      <p className="sub">Word-by-word, in sync with the song. Make a <b>clip of the part everyone replays</b> or the <b>full song</b> — full songs render in parallel, then finalize as a story-ready MP4.</p>
     </div>
     <div className="grid">
       <div className="card">
@@ -130,7 +154,7 @@ export default function Home(){
 Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
 POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
-stitch locally (lib/stitchFmp4.js) — no upload, no size limit`}</pre>
+POST /api/stitch     → chunks + offsets, returns regular faststart MP4\n(browser stitch is only a fallback for long full songs)`}</pre>
     </details>
     <footer>🦊 FOXY TECH · videeo</footer>
   </main>;
