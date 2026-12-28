@@ -188,7 +188,6 @@ export default function Home(){
               </li>)}
             </ul>}
           </div>
-          <p className="hint searchhint"><span className="livedot" aria-hidden="true"/>Live suggestions as you type — tap one, or keep typing your own.</p>
         </div>
         <div className="field">
           <label htmlFor="audiolink"><span className="num">02</span> Audio <em>optional — we fetch it for you</em></label>
