@@ -191,7 +191,7 @@ export default function Home(){
         </div>
         <div className="field">
           <label htmlFor="audiolink"><span className="num">02</span> Audio <em>optional — we fetch it for you</em></label>
-          <input id="audiolink" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="Paste audio link (optional)"/>
+          <input id="audiolink" value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="Paste audio link"/>
           <div className="or"><span>or upload your own</span></div>
           <label className={'drop'+(drag?' over':'')+(file?' has':'')}
             onDragOver={e=>{e.preventDefault(); setDrag(true);}}
