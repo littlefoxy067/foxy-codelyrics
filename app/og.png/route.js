@@ -10,7 +10,7 @@ export function GET(){
         <span style={{color:'#ff7a18'}}>as JavaScript.</span>
       </div>
       <div style={{fontSize:32,color:'#addb67',marginTop:36,display:'flex'}}>{'lyrics.type("your favourite line")'}</div>
-      <div style={{fontSize:26,color:'#9b9ba5',marginTop:24,display:'flex'}}>30s clip or full song - word-by-word in sync</div>
+      <div style={{fontSize:26,color:'#9b9ba5',marginTop:24,display:'flex'}}>most-replayed clip or full song - word-by-word in sync</div>
     </div>,
     {width:1200,height:630,headers:{'Content-Type':'image/png','Cache-Control':'public, max-age=31536000, immutable'}}
   );

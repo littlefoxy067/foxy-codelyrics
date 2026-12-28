@@ -1,5 +1,5 @@
 const title='🦊 FOXY CodeLyrics — Lyrics typed as JavaScript';
-const description='Lyrics typed as big JavaScript, word-by-word in sync. Make a 30s clip or the full song — parallel rendering, MP4 download. By FOXY TECH.';
+const description='Lyrics typed as big JavaScript, word-by-word in sync. Make a clip of the most-replayed part or the full song — parallel rendering, MP4 download. By FOXY TECH.';
 const url='https://videeo.litfoxy.space';
 export const metadata={
   metadataBase:new URL(url),

@@ -80,7 +80,7 @@ export default function Home(){
     <div className="top"><span className="fox">🦊</span><span><b>FOXY</b> TECH</span></div>
     <div className="hero">
       <h1>Lyrics, typed<br/>as <span className="grad">JavaScript.</span></h1>
-      <p className="sub">Word-by-word, in sync with the song. Make a <b>30s clip</b> or the <b>full song</b> — full songs render in parallel, then stitch right in your browser.</p>
+      <p className="sub">Word-by-word, in sync with the song. Make a <b>clip of the part everyone replays</b> or the <b>full song</b> — full songs render in parallel, then stitch right in your browser.</p>
     </div>
     <div className="grid">
       <div className="card">
@@ -93,7 +93,7 @@ export default function Home(){
         <div className="row">
           <div><label>Mode</label>
             <div className="seg">
-              <button type="button" className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>30s clip</button>
+              <button type="button" className={mode==='clip'?'on':''} onClick={()=>setMode('clip')}>Clip</button>
               <button type="button" className={mode==='full'?'on':''} onClick={()=>setMode('full')}>Full song</button>
             </div></div>
           {mode==='clip'&&<div><label>Clip start (sec)</label>
@@ -116,7 +116,7 @@ export default function Home(){
             <div>lyrics.<span className="fn">type</span>(<span className="str">"your favourite line"</span>)<span className="caret"/></div>
           </div>
         </div>
-        <div className="pills"><span>⚡ Parallel rendering</span><span>🎯 Chorus-aware clips</span><span>🎬 MP4 download</span><span>🦊 FOXY TECH</span></div>
+        <div className="pills"><span>⚡ Parallel rendering</span><span>🔥 Most-replayed clips</span><span>🎬 MP4 download</span><span>🦊 FOXY TECH</span></div>
       </div>
     </div>
     <details className="card">

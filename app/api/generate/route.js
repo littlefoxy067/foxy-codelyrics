@@ -9,11 +9,11 @@ import { videeoFilename } from '@/lib/videeoFilename.js';
 export const runtime='nodejs'; export const maxDuration=300;
 export async function POST(req){
   try{
-    let {query,audioUrl,mode='clip',start=null,audioTitle=''}=await req.json();
+    let {query,audioUrl,mode='clip',start=null,audioTitle='',videoId=null}=await req.json();
     if(!query) throw new Error('query is required (audioUrl optional)');
-    if(!audioUrl){ const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioTitle=r.title||''; }
+    if(!audioUrl){ const r=await resolveAudioByQuery(query); audioUrl=r.audioUrl; audioTitle=r.title||''; videoId=r.videoId||null; }
     const audioBuffer=audioUrl.includes('apix.wolvarex.com')?await fetchAudioBuffer(audioUrl):await downloadAudio(audioUrl);
-    const plan=await prepare({query,audioBuffer,mode,start,audioTitle});
+    const plan=await prepare({query,audioBuffer,mode,start,audioTitle,videoId});
     const frag=plan.chunks.length>1;
     const parts=await Promise.all(plan.chunks.map(c=>renderChunk({audioBuffer,...plan,start:c.start,seconds:c.seconds,fragmented:frag})));
     const buf=parts.length===1?parts[0]:await stitch(parts,plan.chunks.map(c=>c.start-plan.from));
