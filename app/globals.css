@@ -57,3 +57,13 @@ details.card summary{cursor:pointer;padding:18px 22px;font-weight:800;list-style
 details.card summary::-webkit-details-marker{display:none}
 details.card pre{margin:0;padding:0 22px 22px;white-space:pre-wrap;color:var(--code);font-size:13px;line-height:1.7;font-family:ui-monospace,Menlo,Consolas,monospace}
 footer{margin-top:28px;color:var(--mut);font-size:13px;text-align:center}
+
+/* Song autocomplete dropdown */
+.sugwrap{position:relative}
+.suglist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#10121b;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);max-height:320px;overflow:auto}
+.sugitem{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer}
+.sugitem.hi{background:rgba(255,122,24,.14)}
+.sugitem img{width:44px;height:33px;object-fit:cover;border-radius:6px;flex:none;background:#0a0b10}
+.sugtxt{display:flex;flex-direction:column;min-width:0}
+.sugtxt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugtxt small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './globals.css';
 import { stitchFmp4Blob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
@@ -22,6 +22,34 @@ export default function Home(){
   const [steps,setSteps]=useState([]); const [info,setInfo]=useState(''); const [prog,setProg]=useState(null);
   const [video,setVideo]=useState(''); const [fileName,setFileName]=useState('Videeo.mp4');
   const [busy,setBusy]=useState(false);
+  const [sugs,setSugs]=useState([]); const [sugOpen,setSugOpen]=useState(false); const [sugHi,setSugHi]=useState(-1);
+  const typedRef=useRef(false); const abortRef=useRef(null);
+  // Song autocomplete (foxy 2026-12-29): debounced, fails silently.
+  useEffect(()=>{
+    if(!typedRef.current) return;
+    const q=query.trim();
+    if(q.length<2){ setSugs([]); setSugOpen(false); return; }
+    const t=setTimeout(async()=>{
+      abortRef.current?.abort();
+      const ac=new AbortController(); abortRef.current=ac;
+      try{
+        const r=await fetch('/api/suggest?q='+encodeURIComponent(q),{signal:ac.signal});
+        if(!r.ok) return;
+        const d=await r.json();
+        if(Array.isArray(d.suggestions)&&d.suggestions.length){ setSugs(d.suggestions); setSugOpen(true); setSugHi(-1); }
+        else { setSugs([]); setSugOpen(false); }
+      }catch{}
+    },300);
+    return ()=>clearTimeout(t);
+  },[query]);
+  const pickSug=s=>{ typedRef.current=false; setQuery(s.fill); setSugs([]); setSugOpen(false); setSugHi(-1); };
+  const sugKey=e=>{
+    if(!sugOpen||!sugs.length) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); setSugHi(h=>Math.min(sugs.length-1,h+1)); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); setSugHi(h=>Math.max(-1,h-1)); }
+    else if(e.key==='Enter'&&sugHi>=0){ e.preventDefault(); pickSug(sugs[sugHi]); }
+    else if(e.key==='Escape'){ setSugOpen(false); }
+  };
   const step=(id,label,state='active')=>setSteps(l=>{const i=l.findIndex(x=>x.id===id);const n={id,label,state};return i<0?[...l,n]:l.map((x,j)=>j===i?n:x);});
   async function go(){
     setBusy(true); setVideo(''); setFileName('Videeo.mp4'); setSteps([]); setInfo(''); setProg(null);
@@ -109,7 +137,22 @@ export default function Home(){
     <div className="grid">
       <div className="card">
         <label>Song</label>
-        <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shape of You by Ed Sheeran"/>
+        <div className="sugwrap">
+          <input value={query} autoComplete="off" placeholder="Shape of You by Ed Sheeran"
+            onChange={e=>{typedRef.current=true; setQuery(e.target.value);}}
+            onKeyDown={sugKey}
+            onFocus={()=>{ if(sugs.length) setSugOpen(true); }}
+            onBlur={()=>setTimeout(()=>setSugOpen(false),150)}/>
+          {sugOpen&&sugs.length>0&&<ul className="suglist" role="listbox">
+            {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
+              className={'sugitem'+(i===sugHi?' hi':'')}
+              onMouseDown={e=>{e.preventDefault(); pickSug(s);}}
+              onMouseEnter={()=>setSugHi(i)}>
+              {s.thumb&&<img src={s.thumb} alt="" loading="lazy"/>}
+              <span className="sugtxt"><b>{s.title}</b><small>{s.artist}{s.duration?' · '+s.duration:''}</small></span>
+            </li>)}
+          </ul>}
+        </div>
         <label>Audio link <span style={{textTransform:'none',letterSpacing:0}}>(optional — we fetch it for you)</span></label>
         <input value={audioUrl} onChange={e=>setAudioUrl(e.target.value)} placeholder="optional https://…/song.mp3"/>
         <label>…or upload audio</label>
