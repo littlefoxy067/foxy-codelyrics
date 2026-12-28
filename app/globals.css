@@ -58,12 +58,16 @@ details.card summary::-webkit-details-marker{display:none}
 details.card pre{margin:0;padding:0 22px 22px;white-space:pre-wrap;color:var(--code);font-size:13px;line-height:1.7;font-family:ui-monospace,Menlo,Consolas,monospace}
 footer{margin-top:28px;color:var(--mut);font-size:13px;text-align:center}
 
-/* Song autocomplete dropdown */
+/* Song autocomplete dropdown — glass (foxy 2026-12-29) */
 .sugwrap{position:relative}
-.suglist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#10121b;border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);max-height:320px;overflow:auto}
-.sugitem{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer}
-.sugitem.hi{background:rgba(255,122,24,.14)}
-.sugitem img{width:44px;height:33px;object-fit:cover;border-radius:6px;flex:none;background:#0a0b10}
-.sugtxt{display:flex;flex-direction:column;min-width:0}
-.sugtxt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sugtxt small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suglist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;margin:0;padding:6px;list-style:none;background:#10121b;border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);max-height:320px;overflow:auto}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.suglist{background:linear-gradient(160deg,rgba(255,122,24,.10),rgba(16,18,27,.55) 42%,rgba(0,229,255,.07));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+}
+.sugitem{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:11px;cursor:pointer;border:1px solid transparent;transition:background .12s,border-color .12s}
+.sugitem:hover{background:rgba(255,255,255,.06)}
+.sugitem.hi{background:linear-gradient(92deg,rgba(255,122,24,.22),rgba(0,229,255,.12));border-color:rgba(255,179,71,.35)}
+.sugitem img{width:44px;height:33px;object-fit:cover;border-radius:8px;flex:none;background:rgba(10,11,16,.6);border:1px solid rgba(255,255,255,.10)}
+.sugtxt{display:flex;flex-direction:column;min-width:0;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.sugtxt b{font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugtxt small{color:#c9c9d4;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
