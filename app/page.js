@@ -347,6 +347,6 @@ POST /api/prepare  → plan + chunks[]
 POST /api/chunk    → one 6s fMP4 chunk (call all in parallel, fragmented:true)
 POST /api/stitch     → chunks + offsets, returns regular faststart MP4\n(browser stitch is only a fallback for long full songs)`}</pre>
     </details>
-    <footer><img src="/favicon.jpg?v=mascot2" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript</footer>
+    <footer><img src="/favicon.jpg?v=mascot2" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript · <a href="/privacy" style={{color:'inherit'}}>Privacy</a> · <a href="/terms" style={{color:'inherit'}}>Terms</a> · <a href="/contact" style={{color:'inherit'}}>Contact</a></footer>
   </main>;
 }
