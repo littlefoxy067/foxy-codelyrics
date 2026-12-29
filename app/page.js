@@ -161,8 +161,8 @@ export default function Home(){
       // crf22, so estimate size (~82KB/s measured) and keep those on the
       // single render instead of rendering twice. Full songs >75s keep
       // parallel chunks + browser-stitch fallback as before.
-      const estBytes=plan.seconds*82000;
-      const renderChunks=(estBytes<=4100000||plan.seconds>75)?plan.chunks:[{index:0,start:plan.from,seconds:plan.seconds}];
+      const estBytes=plan.seconds*86000; // measured 85.5KB/s at 6s chunks
+      const renderChunks=(estBytes<=4350000||plan.seconds>75)?plan.chunks:[{index:0,start:plan.from,seconds:plan.seconds}];
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
       // True parallel (foxy 2026-12-29 "2 chunks 1.5min"): chunks were
@@ -199,7 +199,7 @@ export default function Home(){
       if(parts.length>1){
         step('render','Rendering','done'); step('stitch','Finalizing MP4');
         const total=parts.reduce((a,p)=>a+p.size,0);
-        if(total<=4200000){ // Vercel request-body limit; server remuxes to faststart
+        if(total<=4400000){ // Vercel 4.5MB request-body limit; server remuxes to faststart
           const fd=new FormData();
           parts.forEach((p,i)=>fd.append('chunks',p,`chunk${i}.mp4`));
           fd.set('offsets',JSON.stringify(renderChunks.map(c=>c.start-plan.from)));
