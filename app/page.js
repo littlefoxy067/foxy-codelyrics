@@ -33,11 +33,27 @@ export default function Home(){
   useEffect(()=>{ const t=setTimeout(prewarmSug,600); return ()=>clearTimeout(t); },[]);
   const typedRef=useRef(false); const abortRef=useRef(null);
   // Deep-link prefill (foxy 2026-12-29, extension Videeo button): ?q=Song
-  // fills the search on load and triggers suggestions like typing would.
+  // fills the search on load. Suggestions must NOT stay open (foxy screenshot
+  // Ruth B. dropdown stuck): prefill is not typing, so typedRef stays false
+  // and the dropdown never opens. Silently fetch suggestions once: if one
+  // exactly matches (all its title+artist words appear in the messy video
+  // title, e.g. "Ruth B. - Dandelions (Lyrics)"), auto-select its clean
+  // fill; otherwise keep the prefilled text as-is, dropdown closed.
   useEffect(()=>{
     try{
       const q=(new URLSearchParams(window.location.search).get('q')||'').trim().slice(0,200);
-      if(q){ typedRef.current=true; setQuery(q); }
+      if(!q) return;
+      setQuery(q);
+      const norm=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9']+/g,' ').trim();
+      const qTokens=new Set(norm(q).split(' ').filter(Boolean));
+      fetch('/api/suggest?q='+encodeURIComponent(q)).then(r=>r.json()).then(d=>{
+        if(typedRef.current||!Array.isArray(d.suggestions)) return; // user started typing, theirs wins
+        const hit=d.suggestions.find(s=>{
+          const words=norm(s.title+' '+s.artist).split(' ').filter(w=>w.length>1||/[a-z0-9]/.test(w));
+          return words.length&&words.every(w=>qTokens.has(w));
+        });
+        if(hit) setQuery(hit.fill);
+      }).catch(()=>{});
     }catch{}
   },[]);
   const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
@@ -130,6 +146,7 @@ export default function Home(){
   const clearStale=()=>{ if(busy) return; setSteps([]); setInfo(''); setProg(null); setVideo(''); };
   const pickSug=s=>{ clearStale(); typedRef.current=false; setQuery(s.fill); setSugs([]); setSugOpen(false); setSugHi(-1); };
   const sugKey=e=>{
+    if(e.key==='Escape'){ setSugOpen(false); setSugHi(-1); return; }
     if(!sugOpen||!sugs.length) return;
     if(e.key==='ArrowDown'){ e.preventDefault(); setSugHi(h=>Math.min(sugs.length-1,h+1)); }
     else if(e.key==='ArrowUp'){ e.preventDefault(); setSugHi(h=>Math.max(-1,h-1)); }
@@ -138,6 +155,7 @@ export default function Home(){
   };
   const step=(id,label,state='active')=>setSteps(l=>{const i=l.findIndex(x=>x.id===id);const n={id,label,state};return i<0?[...l,n]:l.map((x,j)=>j===i?n:x);});
   async function go(){
+    typedRef.current=false; setSugOpen(false); setSugs([]); setSugHi(-1); // Generate closes suggestions
     if(!query.trim()){ setSteps([{id:'lyrics',label:'Search a song first — type a title above',state:'error'}]); setInfo(''); setProg(null); document.getElementById('song')?.focus(); return; }
     setBusy(true); setVideo(''); setFileName('Videeo.mp4'); setSteps([]); setInfo(''); setProg(null);
     try{
