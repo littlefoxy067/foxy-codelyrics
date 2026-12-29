@@ -23,6 +23,15 @@ export default function Home(){
   const [video,setVideo]=useState(''); const [fileName,setFileName]=useState('Videeo.mp4');
   const [busy,setBusy]=useState(false); const [drag,setDrag]=useState(false);
   const [sugs,setSugs]=useState([]); const [sugOpen,setSugOpen]=useState(false); const [sugHi,setSugHi]=useState(-1);
+  const [sugStale,setSugStale]=useState(false); const prewarmedRef=useRef(false);
+  // Prewarm (foxy 2026-12-29: Music suggestions pop faster): wake the suggest
+  // endpoint + catalog connections before the first keystroke, so letter one
+  // does not pay cold-start. Fire-and-forget; result is only a warm cache.
+  const prewarmSug=()=>{ if(prewarmedRef.current) return; prewarmedRef.current=true;
+    try{ fetch('/api/suggest?q=a').then(r=>r.json()).then(d=>{
+      if(Array.isArray(d.suggestions)) sugCacheRef.current.set('a',d.suggestions);
+    }).catch(()=>{}); }catch{} };
+  useEffect(()=>{ const t=setTimeout(prewarmSug,600); return ()=>clearTimeout(t); },[]);
   const typedRef=useRef(false); const abortRef=useRef(null);
   const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
   const sugWrapRef=useRef(null); const searchFocusedRef=useRef(false); const vvBaseRef=useRef(0);
@@ -77,14 +86,19 @@ export default function Home(){
     if(q.length<1){ setSugs([]); setSugOpen(false); prevQRef.current=''; return; }
     const key=q.toLowerCase();
     const cached=sugCacheRef.current.get(key);
-    if(cached){ setSugs(cached); setSugOpen(cached.length>0); setSugHi(-1); prevQRef.current=key; return; }
-    // Instant narrowing: extending the last query filters what is already
-    // on screen right now, no waiting for the network.
-    if(prevQRef.current&&key.startsWith(prevQRef.current)){
-      setSugs(prev=>{
-        const narrowed=prev.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(key));
-        return narrowed.length?narrowed:prev;
-      });
+    if(cached){ setSugs(cached); setSugOpen(cached.length>0); setSugHi(-1); setSugStale(false); prevQRef.current=key; return; }
+    // Instant narrowing (like Foxy Music): filter the longest cached prefix
+    // of this query — or what is already on screen — right now, token by
+    // token, no waiting for the network. Never blank: if nothing narrows,
+    // keep the previous list visible, slightly dimmed, until fresh arrives.
+    let base=null;
+    for(const [k,v] of sugCacheRef.current){ if(key.startsWith(k)&&v.length&&(!base||k.length>base[0].length)) base=[k,v]; }
+    const tokens=key.split(' ').filter(Boolean);
+    const narrow=list=>list.filter(s=>{ const hay=(s.title+' '+s.artist).toLowerCase().replace(/[’‘]/g,"'");
+      return tokens.every(t=>hay.includes(t)); });
+    if(base){ const n=narrow(base[1]); if(n.length){ setSugs(n); setSugOpen(true); setSugStale(true); } }
+    else if(prevQRef.current&&key.startsWith(prevQRef.current)){
+      setSugs(prev=>{ const n=narrow(prev); return n.length?n:prev; }); setSugStale(true);
     }
     const seq=++sugSeqRef.current;
     const t=setTimeout(async()=>{
@@ -99,11 +113,11 @@ export default function Home(){
           sugCacheRef.current.set(key,d.suggestions);
           if(sugCacheRef.current.size>100) sugCacheRef.current.clear();
           prevQRef.current=key;
-          if(d.suggestions.length){ setSugs(d.suggestions); setSugOpen(true); setSugHi(-1); }
+          setSugStale(false); if(d.suggestions.length){ setSugs(d.suggestions); setSugOpen(true); setSugHi(-1); }
           else { setSugs([]); setSugOpen(false); }
         }
       }catch{}
-    },60);
+    },prevQRef.current?40:0);
     return ()=>clearTimeout(t);
   },[query]);
   const clearStale=()=>{ if(busy) return; setSteps([]); setInfo(''); setProg(null); setVideo(''); };
@@ -219,19 +233,19 @@ export default function Home(){
             <input id="song" className="searchbar" type="search" inputMode="search" role="combobox" aria-expanded={sugOpen} aria-controls="suglist" value={query} autoComplete="off" placeholder="Search a song… e.g. Snowman by Sia"
               onChange={e=>{typedRef.current=true; clearStale(); setQuery(e.target.value);}}
               onKeyDown={sugKey}
-              onFocus={()=>{ searchFocusedRef.current=true; if(sugs.length) setSugOpen(true);
+              onFocus={()=>{ prewarmSug(); searchFocusedRef.current=true; if(sugs.length) setSugOpen(true);
                 requestAnimationFrame(positionSearch);
                 setTimeout(positionSearch,350); /* after keyboard animation */ }}
               onBlur={()=>{ searchFocusedRef.current=false;
                 setTimeout(()=>{ setSugOpen(false); sugWrapRef.current?.style.removeProperty('--sug-max'); },150); }}/>
             {query&&<button type="button" className="sugx" aria-label="Clear search"
               onMouseDown={e=>{e.preventDefault(); typedRef.current=false; setQuery(''); setSugs([]); setSugOpen(false); document.getElementById('song')?.focus();}}>✕</button>}
-            {sugOpen&&sugs.length>0&&<ul className="suglist" id="suglist" role="listbox">
+            {sugOpen&&sugs.length>0&&<ul className={"suglist"+(sugStale?" stale":"")} id="suglist" role="listbox">
               {sugs.map((s,i)=><li key={s.fill+i} role="option" aria-selected={i===sugHi}
                 className={'sugitem'+(i===sugHi?' hi':'')}
                 onMouseDown={e=>{e.preventDefault(); pickSug(s);}}
                 onMouseEnter={()=>setSugHi(i)}>
-                {s.thumb&&<img src={s.thumb} alt="" loading="lazy"/>}
+                {s.thumb&&<img src={s.thumb} alt="" width="40" height="40" loading="lazy" decoding="async" fetchPriority="low"/>}
                 <span className="sugtxt"><b>{s.title}</b><small>{s.artist}{s.duration?' · '+s.duration:''}</small></span>
               </li>)}
             </ul>}

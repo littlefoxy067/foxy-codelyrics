@@ -5,7 +5,7 @@
 // answers first with results. Responses are edge-cached (s-maxage) so a
 // repeated prefix is served from the CDN, plus a brief in-instance cache.
 // Fails silently with an empty list; typing/generate never depend on it.
-export const runtime='nodejs'; export const maxDuration=30;
+export const runtime='edge'; // no Node deps: edge cold-start is far cheaper than a Node function, first letter pops sooner
 const cache=new Map();
 const BAD=/\b(instrumental|karaoke|sped up|slowed|remix|acoustic|cover|tribute)\b/i;
 const norm=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -31,17 +31,17 @@ async function fromDeezer(q,signal){
   const r=await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=12`,{signal});
   if(!r.ok) throw new Error('deezer');
   const d=await r.json();
-  return tidy((d.data||[]).map(t=>({title:t.title,artist:t.artist?.name,secs:t.duration,thumb:t.album?.cover_medium||t.album?.cover})),q);
+  return tidy((d.data||[]).map(t=>({title:t.title,artist:t.artist?.name,secs:t.duration,thumb:t.album?.cover_small||t.album?.cover})),q);
 }
 async function fromItunes(q,signal){
   const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=12`,{signal});
   if(!r.ok) throw new Error('itunes');
   const d=await r.json();
-  return tidy((d.results||[]).map(t=>({title:t.trackName,artist:t.artistName,secs:(t.trackTimeMillis||0)/1000,thumb:(t.artworkUrl100||'').replace('100x100','200x200')})),q);
+  return tidy((d.results||[]).map(t=>({title:t.trackName,artist:t.artistName,secs:(t.trackTimeMillis||0)/1000,thumb:(t.artworkUrl100||'')})),q);
 }
 export async function GET(req){
   const q=(new URL(req.url).searchParams.get('q')||'').trim().replace(/\s+/g,' ');
-  const headers={'cache-control':'public, s-maxage=86400, stale-while-revalidate=604800'};
+  const headers={'cache-control':'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800'};
   if(q.length<1||q.length>80) return Response.json({suggestions:[]},{headers});
   const key=q.toLowerCase();
   const hit=cache.get(key);
