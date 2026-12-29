@@ -32,6 +32,14 @@ export default function Home(){
     }).catch(()=>{}); }catch{} };
   useEffect(()=>{ const t=setTimeout(prewarmSug,600); return ()=>clearTimeout(t); },[]);
   const typedRef=useRef(false); const abortRef=useRef(null);
+  // Deep-link prefill (foxy 2026-12-29, extension Videeo button): ?q=Song
+  // fills the search on load and triggers suggestions like typing would.
+  useEffect(()=>{
+    try{
+      const q=(new URLSearchParams(window.location.search).get('q')||'').trim().slice(0,200);
+      if(q){ typedRef.current=true; setQuery(q); }
+    }catch{}
+  },[]);
   const sugCacheRef=useRef(new Map()); const sugSeqRef=useRef(0); const prevQRef=useRef('');
   const sugWrapRef=useRef(null); const searchFocusedRef=useRef(false); const vvBaseRef=useRef(0);
   // Mobile keyboard visibility (foxy 2026-12-29): on phones the keyboard can
