@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import './globals.css';
-import { stitchFmp4Blob } from '../lib/stitchFmp4.js';
+import { stitchFmp4Blob, defragmentBlob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
 const CONCURRENCY=12; // parallel chunk renders
 async function pool(items,fn){
@@ -199,7 +199,15 @@ export default function Home(){
       if(parts.length>1){
         step('render','Rendering','done'); step('stitch','Finalizing MP4');
         const total=parts.reduce((a,p)=>a+p.size,0);
-        if(total<=4400000){ // Vercel 4.5MB request-body limit; server remuxes to faststart
+        // Fast finalize (foxy 2026-12-29 "Finalizing MP4 taking long"):
+        // rebuild regular faststart MP4 in the browser from the chunks
+        // already downloaded — no 2.4MB upload + 2.4MB re-download to
+        // /api/stitch. Any surprise falls back to the paths below.
+        let defragged=null;
+        try{ defragged=defragmentBlob(await Promise.all(parts.map(p=>p.arrayBuffer())));
+          if(defragged.size<10000) defragged=null; }catch{ defragged=null; }
+        if(defragged){ final=defragged; }
+        else if(total<=4400000){ // Vercel 4.5MB request-body limit; server remuxes to faststart
           const fd=new FormData();
           parts.forEach((p,i)=>fd.append('chunks',p,`chunk${i}.mp4`));
           fd.set('offsets',JSON.stringify(renderChunks.map(c=>c.start-plan.from)));
