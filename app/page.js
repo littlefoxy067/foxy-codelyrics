@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import './globals.css';
@@ -152,8 +151,13 @@ export default function Home(){
       // (moof boxes) plays in Chrome but Instagram story refuses it. Short
       // renders finalize server-side to regular faststart MP4 below; clips
       // too big for that upload render as ONE non-fragmented chunk instead.
-      const single=plan.seconds>38&&plan.seconds<=75;
-      const renderChunks=single?[{index:0,start:plan.from,seconds:plan.seconds}]:plan.chunks;
+      // Speed (foxy 2026-12-29 "rendering got slow"): the old 39-75s
+      // single-chunk path rendered a 50s clip serially in ONE function
+      // (~103s live) vs ~35s for parallel 15s chunks. Always render
+      // parallel chunks; crf22 keeps the total under the stitch upload
+      // limit, and the single render below remains only as a rare
+      // oversize fallback.
+      const renderChunks=plan.chunks;
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
       const renderPart=async(c,fragmented=renderChunks.length>1)=>{
