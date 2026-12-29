@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import './globals.css';
@@ -157,26 +158,32 @@ export default function Home(){
       // parallel chunks; crf22 keeps the total under the stitch upload
       // limit, and the single render below remains only as a rare
       // oversize fallback.
-      // Long clips (e.g. 68s) exceed the stitch upload limit even at
-      // crf22, so estimate size (~82KB/s measured) and keep those on the
-      // single render instead of rendering twice. Full songs >75s keep
-      // parallel chunks + browser-stitch fallback as before.
       const estBytes=plan.seconds*82000;
       const renderChunks=(estBytes<=4100000||plan.seconds>75)?plan.chunks:[{index:0,start:plan.from,seconds:plan.seconds}];
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
+      // True parallel (foxy 2026-12-29 "2 chunks 1.5min, not parallel?"):
+      // chunks WERE dispatched Promise.all, but all on ONE Vercel project
+      // sharing CPU, so each 15s chunk took 42-48s. Spread chunks
+      // round-robin across both projects (separate CPU pools), retry on
+      // the other host. Unknown host (local/preview) stays same-origin.
+      const HOSTS=(()=>{ const h=location.hostname;
+        if(h==='videeo.litfoxy.space'||h==='foxy-codelyrics.vercel.app') return ['','https://foxy-codelyrics-ddcd.vercel.app'];
+        if(h==='foxy-codelyrics-ddcd.vercel.app') return ['','https://videeo.litfoxy.space'];
+        return ['']; })();
       const renderPart=async(c,fragmented=renderChunks.length>1)=>{
         let last;
         for(let attempt=0;attempt<3;attempt++){ // one throttled chunk fetch must not kill the song
+          const host=HOSTS[((c.index||0)+attempt)%HOSTS.length];
           try{
             let r;
             if(file){
               const fd=new FormData();
               fd.set('plan',JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',fragmented}));
               fd.set('audio',file);
-              r=await fetch('/api/chunk',{method:'POST',body:fd});
+              r=await fetch(host+'/api/chunk',{method:'POST',body:fd});
             } else {
-              r=await fetch('/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
+              r=await fetch(host+'/api/chunk',{method:'POST',headers:{'content-type':'application/json'},
                 body:JSON.stringify({...plan,...c,footer:footer.trim()||'FOXY TECH',audioUrl:plan.audioUrl||audioUrl,fragmented})});
             }
             if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
@@ -328,7 +335,7 @@ export default function Home(){
 
 Parallel flow (full songs):
 POST /api/prepare  → plan + chunks[]
-POST /api/chunk    → one 15s fMP4 chunk (call all in parallel, fragmented:true)
+POST /api/chunk    → one 6s fMP4 chunk (call all in parallel, fragmented:true)
 POST /api/stitch     → chunks + offsets, returns regular faststart MP4\n(browser stitch is only a fallback for long full songs)`}</pre>
     </details>
     <footer><img src="/favicon.jpg?v=mascot2" alt=""/> FOXY TECH · videeo — lyrics, typed as JavaScript</footer>
