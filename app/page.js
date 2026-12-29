@@ -165,12 +165,13 @@ export default function Home(){
       // parallel chunks; crf22 keeps the total under the stitch upload
       // limit, and the single render below remains only as a rare
       // oversize fallback.
-      // Long clips (e.g. 68s) exceed the stitch upload limit even at
-      // crf22, so estimate size (~82KB/s measured) and keep those on the
-      // single render instead of rendering twice. Full songs >75s keep
-      // parallel chunks + browser-stitch fallback as before.
-      const estBytes=plan.seconds*86000; // measured 85.5KB/s at 6s chunks
-      const renderChunks=(estBytes<=4350000||plan.seconds>75)?plan.chunks:[{index:0,start:plan.from,seconds:plan.seconds}];
+      // ALWAYS parallel chunks (foxy 2026-12-29 Headlights clip 54s
+      // "1 chunk vid taking minutes"): clips estimated >4.35MB used to
+      // fall back to ONE serial chunk because server stitch had a 4.5MB
+      // upload limit. Browser finalize (defragmentBlob below) removed
+      // that limit, so the single-chunk path is gone — every clip/full
+      // renders 6s chunks spread across both hosts.
+      const renderChunks=plan.chunks;
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
       // True parallel (foxy 2026-12-29 "2 chunks 1.5min"): chunks were
@@ -223,13 +224,10 @@ export default function Home(){
           const r=await fetch('/api/stitch',{method:'POST',body:fd});
           if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'finalize failed'); }
           final=await r.blob();
-        } else if(plan.seconds<=75){
-          // Unexpectedly large clip: one non-fragmented render beats a
-          // fragmented download Instagram story will refuse.
-          final=await renderPart({index:0,start:plan.from,seconds:plan.seconds},false);
         } else {
-          // Long full songs exceed the finalize upload limit; browser stitch
-          // keeps the download working (fragmented, not story-compatible).
+          // Defrag failed AND too big for server stitch: browser stitch
+          // keeps the download working (fragmented). Never re-render as
+          // one serial chunk — that took minutes (Headlights 2026-12-29).
           const abs=await Promise.all(parts.map(p=>p.arrayBuffer()));
           final=stitchFmp4Blob(abs,renderChunks.map(c=>c.start-plan.from));
         }
