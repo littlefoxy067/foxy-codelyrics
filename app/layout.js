@@ -16,17 +16,19 @@ export const metadata={
     title,
     description,
     locale:'en_US',
-    images:[{url:'https://videeo.litfoxy.space/og.jpg',width:800,height:420,type:'image/jpeg',alt:'FOXY CodeLyrics - lyrics typed as JavaScript'}],
+    images:[{url:'https://videeo.litfoxy.space/og.png',width:1200,height:630,type:'image/png',alt:'FOXY CodeLyrics - lyrics typed as JavaScript'}],
   },
   twitter:{
     card:'summary_large_image',
     title,
     description,
     creator:'@little_foxy067',
-    images:['https://videeo.litfoxy.space/og.jpg'],
+    images:['https://videeo.litfoxy.space/og.png'],
   },
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large','max-snippet':-1}},
-  icons:{icon:[{url:'/favicon.jpg?v=mascot2',type:'image/jpeg',sizes:'192x192'}],apple:[{url:'/favicon.jpg?v=mascot2',sizes:'192x192'}]},
+  manifest:'/manifest.webmanifest',
+  icons:{icon:[{url:'/favicon.ico',type:'image/x-icon',sizes:'48x48'},{url:'/icon-48.png',type:'image/png',sizes:'48x48'},{url:'/icon-96.png',type:'image/png',sizes:'96x96'},{url:'/icon-192.png',type:'image/png',sizes:'192x192'}],apple:[{url:'/apple-touch-icon.png',type:'image/png',sizes:'180x180'}]},
 };
 export const viewport={themeColor:'#07080c',width:'device-width',initialScale:1};
-export default function RootLayout({children}){return <html lang="en"><body>{children}</body></html>;}
+const jsonLd={'@context':'https://schema.org','@graph':[{'@type':'WebSite',name:'FOXY CodeLyrics',url:url+'/',description},{'@type':'Organization',name:'FOXY TECH',url:'https://litfoxy.space/',logo:url+'/icon-192.png'}]};
+export default function RootLayout({children}){return <html lang="en"><body><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(jsonLd)}}/>{children}</body></html>;}
