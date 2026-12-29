@@ -1,4 +1,3 @@
-
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import './globals.css';
@@ -158,15 +157,17 @@ export default function Home(){
       // parallel chunks; crf22 keeps the total under the stitch upload
       // limit, and the single render below remains only as a rare
       // oversize fallback.
+      // Long clips (e.g. 68s) exceed the stitch upload limit even at
+      // crf22, so estimate size (~82KB/s measured) and keep those on the
+      // single render instead of rendering twice. Full songs >75s keep
+      // parallel chunks + browser-stitch fallback as before.
       const estBytes=plan.seconds*82000;
       const renderChunks=(estBytes<=4100000||plan.seconds>75)?plan.chunks:[{index:0,start:plan.from,seconds:plan.seconds}];
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
       let done=0;
-      // True parallel (foxy 2026-12-29 "2 chunks 1.5min, not parallel?"):
-      // chunks WERE dispatched Promise.all, but all on ONE Vercel project
-      // sharing CPU, so each 15s chunk took 42-48s. Spread chunks
-      // round-robin across both projects (separate CPU pools), retry on
-      // the other host. Unknown host (local/preview) stays same-origin.
+      // True parallel (foxy 2026-12-29 "2 chunks 1.5min"): chunks were
+      // Promise.all but all on ONE project sharing CPU. Spread round-robin
+      // across both projects, retry on other host. Unknown host same-origin.
       const HOSTS=(()=>{ const h=location.hostname;
         if(h==='videeo.litfoxy.space'||h==='foxy-codelyrics.vercel.app') return ['','https://foxy-codelyrics-ddcd.vercel.app'];
         if(h==='foxy-codelyrics-ddcd.vercel.app') return ['','https://videeo.litfoxy.space'];
