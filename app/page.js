@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import './globals.css';
 import { stitchFmp4Blob, defragmentBlob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
-const CONCURRENCY=1; // Render free backend is ONE 512MB/0.1CPU instance (2026-12-30 Vercel pause migration): 12 parallel ffmpeg chunks would OOM/thrash it. Server also queues renders (lib/server.js).
+let CONCURRENCY=1; // health-aware: Solare big profile renders 2-wide, Render fallback 1-wide (set from /api/health before rendering)
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{
@@ -220,6 +220,7 @@ export default function Home(){
         }
         throw last;
       };
+      try{ const h=await (await fetch('/api/health')).json(); CONCURRENCY=Math.max(1,Math.min(3,+h.renderConcurrency||1)); }catch{}
       const parts=await pool(renderChunks,c=>renderPart(c));
       let final=parts[0];
       if(parts.length>1){
