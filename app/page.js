@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import './globals.css';
 import { stitchFmp4Blob, defragmentBlob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
-const CONCURRENCY=12; // parallel chunk renders
+const CONCURRENCY=2; // Render free backend is ONE 512MB/0.1CPU instance (2026-12-30 Vercel pause migration): 12 parallel ffmpeg chunks would OOM/thrash it. Server also queues renders (lib/server.js).
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{
@@ -195,10 +195,9 @@ export default function Home(){
       // True parallel (foxy 2026-12-29 "2 chunks 1.5min"): chunks were
       // Promise.all but all on ONE project sharing CPU. Spread round-robin
       // across both projects, retry on other host. Unknown host same-origin.
-      const HOSTS=(()=>{ const h=location.hostname;
-        if(h==='videeo.litfoxy.space'||h==='foxy-codelyrics.vercel.app') return ['','https://foxy-codelyrics-ddcd.vercel.app'];
-        if(h==='foxy-codelyrics-ddcd.vercel.app') return ['','https://videeo.litfoxy.space'];
-        return ['']; })();
+      // Single Render backend behind the Cloudflare Pages /api proxy
+      // (2026-12-30): Vercel main+ddcd are paused, no second host to spread to.
+      const HOSTS=[''];
       const renderPart=async(c,fragmented=renderChunks.length>1)=>{
         let last;
         for(let attempt=0;attempt<3;attempt++){ // one throttled chunk fetch must not kill the song
