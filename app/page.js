@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import './globals.css';
 import { stitchFmp4Blob, defragmentBlob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
-let CONCURRENCY=1; // health-aware: Solare big profile renders 2-wide, Render fallback 1-wide (set from /api/health before rendering)
+let CONCURRENCY=1; // health-aware client pool: Solare big profile 3-wide parallel requests, Render fallback 1-wide (set from /api/health before rendering; server render queue stays serial on 1 CPU)
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{
@@ -191,7 +191,7 @@ export default function Home(){
       // renders 6s chunks spread across both hosts.
       const renderChunks=plan.chunks;
       step('render','Rendering'); setProg({done:0,total:renderChunks.length});
-      let done=0;
+      let done=0, active=0;
       // True parallel (foxy 2026-12-29 "2 chunks 1.5min"): chunks were
       // Promise.all but all on ONE project sharing CPU. Spread round-robin
       // across both projects, retry on other host. Unknown host same-origin.
@@ -199,6 +199,7 @@ export default function Home(){
       // (2026-12-30): Vercel main+ddcd are paused, no second host to spread to.
       const HOSTS=[''];
       const renderPart=async(c,fragmented=renderChunks.length>1)=>{
+        active++; setProg({done,total:renderChunks.length,active,width:CONCURRENCY});
         let last;
         for(let attempt=0;attempt<3;attempt++){ // one throttled chunk fetch must not kill the song
           const host=HOSTS[((c.index||0)+attempt)%HOSTS.length];
@@ -215,12 +216,13 @@ export default function Home(){
             }
             if(!r.ok){ const e=await r.json().catch(()=>({})); throw new Error(e.error||'chunk failed'); }
             const b=await r.blob(); if(b.size<10000) throw new Error('chunk too small');
-            setProg({done:++done,total:renderChunks.length}); return b;
+            active--; setProg({done:++done,total:renderChunks.length,active,width:CONCURRENCY}); return b;
           }catch(e){ last=e; if(attempt<2) await new Promise(r=>setTimeout(r,800*(attempt+1))); }
         }
-        throw last;
+        active--; setProg({done,total:renderChunks.length,active,width:CONCURRENCY}); throw last;
       };
-      try{ const h=await (await fetch('/api/health')).json(); CONCURRENCY=Math.max(1,Math.min(3,+h.renderConcurrency||1)); }catch{}
+      try{ const h=await (await fetch('/api/health',{cache:'no-store'})).json(); CONCURRENCY=Math.max(1,Math.min(3,+h.renderConcurrency||1)); }catch{ CONCURRENCY=1; }
+      setProg({done:0,total:renderChunks.length,active:0,width:CONCURRENCY});
       const parts=await pool(renderChunks,c=>renderPart(c));
       let final=parts[0];
       if(parts.length>1){
@@ -331,7 +333,7 @@ export default function Home(){
           <input id="footer" value={footer} onChange={e=>setFooter(e.target.value)} placeholder="FOXY TECH" maxLength={24}/>
         </div>
         <button className="go" disabled={busy} onClick={go}><span>{busy?'Rendering your videeo…':'Generate video'}</span><span className="goarrow" aria-hidden="true">{busy?'◌':'→'}</span></button>
-        {steps.length>0&&<div className="steps" aria-live="polite">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
+        {steps.length>0&&<div className="steps" aria-live="polite">{info&&<div className="sinfo">{info}</div>}{steps.map(x=><div key={x.id} className={'srow '+x.state}><span className="sdot">{x.state==='done'?'✓':x.state==='error'?'✕':''}</span><span>{x.label}{x.id==='render'&&prog?` ${prog.done}/${prog.total}${prog.width>1?` · ${prog.width} parallel${prog.active?` (${prog.active} active)`:''}`:''}`:''}</span></div>)}{prog&&<div className="sbar"><i style={{width:(prog.total?prog.done/prog.total*100:0)+'%'}}/></div>}</div>}
         {video&&<div className="result"><video src={video} controls playsInline controlsList="nodownload"/>
           <a href={video} download={fileName}><button className="dl">⬇ Download MP4</button></a></div>}
       </section>
