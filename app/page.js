@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import './globals.css';
 import { stitchFmp4Blob, defragmentBlob } from '../lib/stitchFmp4.js';
 import { videeoFilename } from '../lib/videeoFilename.js';
-const CONCURRENCY=2; // Render free backend is ONE 512MB/0.1CPU instance (2026-12-30 Vercel pause migration): 12 parallel ffmpeg chunks would OOM/thrash it. Server also queues renders (lib/server.js).
+const CONCURRENCY=1; // Render free backend is ONE 512MB/0.1CPU instance (2026-12-30 Vercel pause migration): 12 parallel ffmpeg chunks would OOM/thrash it. Server also queues renders (lib/server.js).
 async function pool(items,fn){
   const out=new Array(items.length); let i=0;
   await Promise.all(Array.from({length:Math.min(CONCURRENCY,items.length)},async()=>{

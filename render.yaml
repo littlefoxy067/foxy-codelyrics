@@ -11,3 +11,7 @@ services:
         value: "20"
       - key: WOLF_API_KEY
         sync: false
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=256"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
