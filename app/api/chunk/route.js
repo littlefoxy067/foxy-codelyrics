@@ -1,22 +1,24 @@
-
 import { downloadAudio, renderChunk, mp4, jsonErr } from '@/lib/server.js';
 import { fetchAudioBuffer } from '@/lib/audioByQuery.js';
+import { backendAuthError } from '@/lib/backendAuth.js';
 export const runtime='nodejs'; export const maxDuration=300;
-// CORS: client spreads chunks across main+ddcd projects, cross-origin calls.
-const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'content-type'};
-export async function OPTIONS(){ return new Response(null,{status:204,headers:CORS}); }
-const corsify=res=>{ for(const [k,v] of Object.entries(CORS)) res.headers.set(k,v); return res; };
+// No CORS: the site calls same-origin through the Pages proxy and the
+// bot calls server-side. Cross-origin browser use is not supported.
 export async function POST(req){
+  const denied=backendAuthError(req); if(denied) return denied;
   try{
+    if(+(req.headers.get('content-length')||0)>70*1024*1024) throw new Error('upload too large (60MB max)');
     let b,audioBuffer;
     if((req.headers.get('content-type')||'').includes('multipart')){
       const fd=await req.formData(); b=JSON.parse(fd.get('plan'));
       const f=fd.get('audio'); if(!f) throw new Error('audio file required');
+      if(f.size>60*1024*1024) throw new Error('upload too large (60MB max)');
       audioBuffer=Buffer.from(await f.arrayBuffer());
-    } else { b=await req.json(); audioBuffer=/apix\.wolvarex\.com|xcasper\.space/.test(b.audioUrl||'')?await fetchAudioBuffer(b.audioUrl):await downloadAudio(b.audioUrl); }
+    } else { b=await req.json(); audioBuffer=/^https:\/\/(apix\.wolvarex\.com|ytv\.xcasper\.space)\//.test(b.audioUrl||'')?await fetchAudioBuffer(b.audioUrl):await downloadAudio(b.audioUrl); }
     const {title,artist,lines,start,seconds}=b;
-    if(!lines?.length||seconds==null) throw new Error('plan with lines/start/seconds required (call /api/prepare first)');
-    const buf=await renderChunk({audioBuffer,title,artist,lines,start:+start,seconds:+seconds,fragmented:!!b.fragmented,from:b.from,totalSeconds:b.totalSeconds||0,audioStart:b.audioStart==null?null:+b.audioStart,pace:b.pace?+b.pace:null,footer:b.footer||null});
-    return corsify(mp4(buf,`chunk-${b.index??0}.mp4`));
-  }catch(e){ return corsify(jsonErr(e,500)); }
+    if(!Array.isArray(lines)||!lines.length||lines.length>5000||seconds==null) throw new Error('plan with lines/start/seconds required (call /api/prepare first)');
+    if(!(+seconds>0&&+seconds<=60)||!(+start>=0&&+start<=7200)) throw new Error('chunk start/seconds out of range');
+    const buf=await renderChunk({audioBuffer,title:String(title||'').slice(0,200),artist:String(artist||'').slice(0,200),lines,start:+start,seconds:+seconds,fragmented:!!b.fragmented,from:b.from,totalSeconds:b.totalSeconds||0,audioStart:b.audioStart==null?null:+b.audioStart,pace:b.pace?+b.pace:null,footer:b.footer?String(b.footer).slice(0,24):null});
+    return mp4(buf,`chunk-${b.index??0}.mp4`);
+  }catch(e){ return jsonErr(e,500); }
 }

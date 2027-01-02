@@ -21,3 +21,35 @@ Vercel team paused (Fluid CPU, Videeo 81%) until 2027-01-29, so:
   queue) so the 512MB instance does not OOM.
 - 5GB/month outbound bandwidth on Render free: each clip download counts.
 - Sync code (`lib/codeLyrics.js`, cb1650a baseline) untouched by migration.
+
+
+## Backend lock + SSRF guard (2027-01-02)
+- Direct backend use is locked when `VIDEEO_BACKEND_SECRET` is set on
+  the backend: `/api/prepare|chunk|generate|stitch` require header
+  `x-videeo-secret` with the same value (constant-time compare).
+  `/api/health` and `/api/suggest` stay open (health checks / cached
+  catalog search). Unset env = open backend = rollout/rollback switch.
+- The Cloudflare Pages proxy (`pages-proxy/_worker.js` in the deploy
+  folder) adds the header from its own `VIDEEO_BACKEND_SECRET` env,
+  rejects cross-site browser calls (Origin/Referer/Sec-Fetch-Site),
+  and rate-limits per IP. FOXY BOT sends the header from its
+  `VIDEEO_BACKEND_SECRET` env when set (lib only, never in commands);
+  without it the bot still works through the public proxy, only the
+  direct Render fallback needs the secret once Render has it set.
+- Audio downloads (pasted links AND provider URLs) go through
+  `lib/ssrfGuard.js`: https only, port 443, no credentials, DNS
+  answers must all be public (private/loopback/link-local/CGNAT/
+  documentation/multicast blocked, v4+v6+mapped), connection pinned
+  to the validated IP, redirects re-validated per hop (max 5), body
+  streamed under a 60MB cap, overall timeout. Pasted `http://` audio
+  links no longer work — use the https version of the link.
+- Rollback: unset `VIDEEO_BACKEND_SECRET` on the backend (Solare:
+  delete the line/file, restart; Render: delete env, redeploy) to
+  reopen direct access instantly without a code change. Full code
+  rollback: revert the security commit on GitHub, then Solare UPDATE
+  + restart and Render redeploy; Pages proxy rollback is redeploying
+  the previous `_worker.js` with the same static assets.
+- Rotate the secret by setting the new value on Pages + Solare +
+  Render + bot env together, then restart/redeploy each; during the
+  gap the proxy/bot get 401s, so do Pages last or accept a short
+  outage. Never commit the value or paste it in chat.

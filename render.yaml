@@ -11,3 +11,5 @@ services:
         value: "20"
       - key: WOLF_API_KEY
         sync: false
+      - key: VIDEEO_BACKEND_SECRET
+        sync: false
